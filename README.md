@@ -1,0 +1,138 @@
+# PT2VHF Flight Nav
+
+Navegação aeronáutica entre aeródromos do Brasil para o **Amazfit T-Rex 3 Pro** (Zepp OS 5).
+Inspirado nas telas de HSI e mapa dos relógios de aviação.
+
+| HSI | Mapa | Rota |
+|---|---|---|
+| ![HSI](docs/hsi.png) | ![Mapa](docs/mapa.png) | ![Rota](docs/rota.png) |
+
+*Imagens geradas pela prévia de layout (`npm run preview`), não por um relógio real.*
+
+> **Aviso.** Este aplicativo é um auxílio à consciência situacional. Não é certificado, não
+> substitui os instrumentos da aeronave, as cartas oficiais nem o planejamento do voo.
+
+## Estado atual
+
+Versão 0.1.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
+executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
+no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
+
+## O que faz
+
+- **HSI**: rosa dos ventos girando com o rumo, agulha de curso magenta com CDI (1 ponto = 1 NM),
+  proa no topo, desvio lateral (XTE, com D/E para direita/esquerda), identificador e distância do
+  waypoint ativo, ETE, velocidade no solo, rumo para o waypoint (BRG) e radial do waypoint (R-).
+- **Rota**: destino mais quantos waypoints intermediários quiser. Tocar num waypoint faz
+  Direct-to a partir da posição atual. Ao passar por um waypoint o app segue para o próximo.
+- **Aeródromos embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e os
+  privados registrados), com busca por código OACI/CIAD, nome ou município, e lista dos mais
+  próximos. Funciona sem celular e sem Internet.
+- **Mapa móvel** (norte verdadeiro para cima): aeródromos, rota e aeronave, com a **carta WAC**
+  do DECEA de fundo.
+- **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
+- Rumos **magnéticos** (declinação pelo modelo WMM2025, calculada no relógio) ou verdadeiros.
+
+Helipontos e helidecks não entram nesta versão. Alertas configuráveis e registro de voo também não.
+
+## Como usar
+
+| Onde | Ação | Resultado |
+|---|---|---|
+| HSI | tocar no waypoint / botão SELECT | abre a Rota |
+| HSI | tocar no avião | abre o Mapa |
+| HSI | tocar na proa | alterna rumos magnéticos / verdadeiros |
+| HSI | botões de cima / baixo | Direct-to para o waypoint anterior / seguinte |
+| Mapa | `+` `-` ou botões de cima / baixo | zoom |
+| Mapa | botão SELECT | volta |
+
+A proa mostrada é o **rumo no solo** (TRK) calculado pelo GPS quando a velocidade passa de 5 kt;
+parado, usa a bússola do relógio (HDG). Em voo, o rumo no solo não é a proa da aeronave: a
+diferença é a correção de deriva.
+
+A tela fica acesa enquanto o HSI ou o Mapa estão abertos, o que consome bateria.
+
+### Cartas WAC
+
+O relógio não tem espaço para as 46 cartas WAC do Brasil dentro do aplicativo. Elas são baixadas
+do serviço público do DECEA (GeoAISWEB) **pelo celular** e transferidas ao relógio por Bluetooth:
+
+1. No solo, com o relógio conectado ao app Zepp e o celular com Internet, monte a rota.
+2. Em **Rota → Baixar cartas WAC da rota**, o app baixa um corredor ao longo da rota nos zooms
+   8 e 9 e mostra o progresso (`WAC 12/36`). Mantenha a tela do mapa aberta até terminar.
+3. Em voo, as cartas baixadas aparecem sem celular. Trechos não baixados ficam com fundo liso,
+   e os aeródromos e a rota continuam aparecendo.
+
+Com o celular conectado, o mapa também busca sozinho os pedaços que faltam na área visível
+(zooms 7 a 10). **Rota → Apagar cartas baixadas** zera o índice de cartas.
+
+## Compilar e instalar
+
+Requisitos: Node 20+ e, para regenerar dados e imagens, Python 3 com Pillow.
+
+```bash
+npm install
+```
+
+```bash
+npm test
+```
+
+```bash
+npx zeus build
+```
+
+O pacote sai em `dist/*.zab`. Para instalar no relógio em modo desenvolvedor:
+
+1. Crie o aplicativo no [console da Zepp](https://console.zepp.com/) e troque o `appId` em
+   `app.json` pelo número recebido (o valor atual, `1099901`, é provisório).
+2. Ative o modo desenvolvedor no app Zepp (Perfil → Configurações → Sobre → tocar 7 vezes no ícone).
+3. Rode `npx zeus login` e depois `npx zeus preview`, escolha o T-Rex 3 Pro e leia o QR Code
+   em Perfil → seu relógio → Modo desenvolvedor.
+
+O GitHub Actions roda os testes e gera o `.zab` como artefato a cada push.
+
+### Prévia do layout
+
+```bash
+npm run preview
+```
+
+Gera imagens das telas em `tools/preview/out/` usando as páginas reais e imitações dos módulos
+do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógio.
+`SCREEN=466 npm run preview` gera a versão de 44 mm.
+
+## Dados
+
+| Dado | Fonte | Como atualizar |
+|---|---|---|
+| Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
+| Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |
+| METAR/TAF | `aviationweather.gov/api/data/metar` | consultado sob demanda |
+| Declinação | World Magnetic Model 2025 (NOAA/NCEI), válido até 2030 | `lib/wmm.js` |
+
+As imagens do HSI são desenhadas por `npm run assets`.
+
+## Organização
+
+```
+app.json, app.js      configuração e ponto de entrada
+page/hsi|map|route|search|wx   telas do relógio
+app-side/             serviço que roda no celular (cartas e meteorologia)
+lib/                  geo, nav, db, tiles, wmm, wms: JavaScript puro, com testes
+lib/platform.js       tudo o que depende do Zepp OS
+tools/                geradores de dados e imagens, e a prévia de layout
+```
+
+## O que falta validar no relógio
+
+Sem acesso ao aparelho, estes pontos seguem a documentação da Zepp mas não foram vistos funcionando:
+
+- Sinal das coordenadas do GPS no hemisfério sul/oeste e a cadência de atualização da posição.
+- Rotação das imagens do HSI e desempenho do redesenho a cada segundo.
+- No mapa, o desenho no `CANVAS` de imagens recebidas do celular (`data://download/...`).
+- O fluxo completo das cartas: download pelo app Zepp, conversão e transferência por Bluetooth,
+  e o tempo que leva para um corredor de rota.
+- Teclado do sistema na busca e os botões físicos.
+- Fonte do relógio: tamanhos e quebras de texto podem diferir da prévia.

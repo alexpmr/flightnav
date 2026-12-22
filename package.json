@@ -1,0 +1,21 @@
+{
+  "name": "flightnav",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PT2VHF Flight Nav - navegação aeronáutica para Amazfit T-Rex 3 Pro (Zepp OS)",
+  "scripts": {
+    "data": "python3 tools/build_airports.py",
+    "assets": "python3 tools/gen_assets.py",
+    "test": "node --test test/*.test.mjs",
+    "preview": "node tools/preview/render.mjs",
+    "build": "zeus build"
+  },
+  "dependencies": {
+    "@zeppos/zml": "^0.0.38"
+  },
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0",
+    "@zeppos/zeus-cli": "^1.10.3",
+    "esbuild": "^0.25.0"
+  }
+}

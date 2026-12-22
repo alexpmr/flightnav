@@ -1,0 +1,113 @@
+// Rota: lista de waypoints, Direct-to, e atalhos para busca, mapa e meteorologia.
+
+import { back, push } from '@zos/router'
+import { createWidget, widget } from '@zos/ui'
+
+import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
+import { activate, clearRoute, removeWpt, reverseRoute } from '../../lib/nav.js'
+import { clearTiles, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
+import { button, C, createPool, label } from '../../lib/ui.js'
+
+Page({
+  build() {
+    this.pool = createPool()
+    this.render()
+  },
+
+  // A busca volta para cá com back(); a lista precisa refletir o waypoint novo.
+  onResume() {
+    this.render()
+  },
+
+  pos() {
+    const tr = getTracker()
+    return tr.la != null ? { la: tr.la, lo: tr.lo } : null
+  },
+
+  render() {
+    const p = this.pool
+    p.clear()
+    const { w: W } = screen()
+    const st = getState()
+    const pos = this.pos()
+    const x = Math.round(W * 0.14)
+    const w = W - 2 * x
+    let y = 56
+    const row = (h) => {
+      const top = y
+      y += h + 10
+      return top
+    }
+
+    p.add(label(W / 2, row(40) + 20, w, 40, 30, C.white, 'ROTA'))
+
+    if (!st.route.length) {
+      p.add(label(W / 2, row(60) + 30, w, 60, 22, C.grey, 'Nenhum waypoint.\nAdicione o destino.'))
+    }
+
+    st.route.forEach((wp, i) => {
+      const top = row(64)
+      const from = i === 0 ? pos : st.route[i - 1]
+      let info = ''
+      if (from) {
+        const d = distNm(from.la, from.lo, wp.la, wp.lo)
+        const b = refBearing(bearing(from.la, from.lo, wp.la, wp.lo), from.la, from.lo)
+        info = '  ' + fmtDeg(b) + ' ' + fmtDist(d)
+      }
+      const active = i === st.act
+      p.add(
+        button(x, top, w - 72, 64, (active ? '> ' : '') + wp.id + info, () => {
+          activate(st, i, this.pos())
+          saveState()
+          back()
+        }, { size: 24, color: active ? C.magenta : C.white })
+      )
+      p.add(
+        button(x + w - 64, top, 64, 64, 'X', () => {
+          removeWpt(st, i, this.pos())
+          saveState()
+          this.render()
+        }, { bg: C.btnWarn, size: 24 })
+      )
+    })
+
+    const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
+    item('+ Adicionar aeródromo', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
+    item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
+    item('Mapa', () => push({ url: 'page/map/index' }))
+    item('METAR / TAF', () => push({ url: 'page/wx/index' }))
+    if (st.route.length) {
+      item('Baixar cartas WAC da rota', () => push({ url: 'page/map/index', params: 'download' }))
+    }
+    if (st.route.length > 1) {
+      item('Inverter rota', () => {
+        reverseRoute(st, this.pos())
+        saveState()
+        this.render()
+      })
+    }
+    item('Rumos: ' + (st.mag ? 'MAGNÉTICOS' : 'VERDADEIROS'), () => {
+      st.mag = !st.mag
+      saveState()
+      this.render()
+    })
+    item('Cartas WAC: ' + (st.wac ? 'LIGADAS' : 'DESLIGADAS'), () => {
+      st.wac = !st.wac
+      saveState()
+      this.render()
+    })
+    item('Apagar cartas baixadas', () => {
+      clearTiles()
+      this.render()
+    }, { bg: C.btnWarn })
+    if (st.route.length) {
+      item('Limpar rota', () => {
+        clearRoute(st)
+        saveState()
+        this.render()
+      }, { bg: C.btnWarn })
+    }
+    // folga no fim para a última linha subir acima da curva da tela
+    p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))
+  },
+})

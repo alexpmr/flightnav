@@ -1,0 +1,293 @@
+// Mapa móvel, norte verdadeiro para cima: carta WAC de fundo (quando baixada),
+// aeródromos da base embutida, rota e a aeronave no centro.
+
+import { BasePage } from '@zeppos/zml/base-page'
+import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/interaction'
+import { back } from '@zos/router'
+import { createWidget, widget } from '@zos/ui'
+
+import { F_PUBLIC } from '../../lib/db.js'
+import { hasFix, pushFix, solve } from '../../lib/nav.js'
+import {
+  getDb,
+  getState,
+  getTiles,
+  getTracker,
+  keepAwake,
+  saveState,
+  saveTiles,
+  screen,
+  startSensors,
+} from '../../lib/platform.js'
+import {
+  corridorTiles,
+  keyFromFile,
+  latToPx,
+  lonToPx,
+  nmPerPx,
+  pxToLat,
+  pxToLon,
+  tileFile,
+  tileKey,
+  TILE,
+  visibleTiles,
+} from '../../lib/tiles.js'
+import { button, C, label, setText } from '../../lib/ui.js'
+
+const Z_MIN = 6
+const Z_MAX = 11
+const WAC_Z_MIN = 7
+const WAC_Z_MAX = 10
+const PENDING_MS = 120000
+const DEFAULT_POS = { la: -15.8711, lo: -47.9186 } // SBBR, até haver posição ou rota
+const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200]
+
+Page(
+  BasePage({
+    onInit(params) {
+      this.downloadMode = params === 'download'
+      keepAwake()
+      this.sensors = startSensors()
+      this.pending = {}
+      this.dl = null
+    },
+
+    build() {
+      const { w: W, h: H } = screen()
+      this.W = W
+      this.H = H
+      this.canvas = createWidget(widget.CANVAS, { x: 0, y: 0, w: W, h: H })
+      this.status = label(W / 2, 46, 260, 30, 20, C.amber, '')
+      button(34, Math.round(H / 2 - 66), 56, 56, '+', () => this.zoom(1), { size: 34 })
+      button(34, Math.round(H / 2 + 10), 56, 56, '-', () => this.zoom(-1), { size: 34 })
+
+      onKey({
+        callback: (key, action) => {
+          if (action !== KEY_EVENT_CLICK) return false
+          if (key === KEY_UP) return this.zoom(1), true
+          if (key === KEY_DOWN) return this.zoom(-1), true
+          if (key === KEY_SELECT) return back(), true
+          return false
+        },
+      })
+
+      if (this.downloadMode) this.startDownload()
+      this.tick()
+      this.timer = setInterval(() => this.tick(), 2000)
+    },
+
+    onDestroy() {
+      if (this.timer) clearInterval(this.timer)
+      if (this.sensors) this.sensors.stop()
+      if (this.dl) this.request({ method: 'tiles.cancel' }).catch(() => {})
+    },
+
+    zoom(d) {
+      const st = getState()
+      const z = Math.max(Z_MIN, Math.min(Z_MAX, st.zoom + d))
+      if (z === st.zoom) return
+      st.zoom = z
+      saveState()
+      this.draw()
+    },
+
+    // ---- cartas WAC vindas do celular ----
+
+    onCall(data) {
+      if (!data || data.method !== 'tile') return
+      const { key, status } = data.params || {}
+      if (!key) return
+      delete this.pending[key]
+      if (status === 'empty') {
+        getTiles()[key] = 0 // fora da cobertura WAC: não pedir de novo
+        saveTiles()
+      }
+      this.progress()
+    },
+
+    onReceivedFile(file) {
+      file.on('change', (e) => {
+        const state = e && e.data && e.data.readyState
+        if (state !== 'transferred') return
+        const key = keyFromFile(file.fileName || file.filePath)
+        if (!key) return
+        getTiles()[key] = 1
+        saveTiles()
+        delete this.pending[key]
+        this.progress()
+        this.draw()
+      })
+    },
+
+    requestTiles(list) {
+      const now = Date.now()
+      const tiles = getTiles()
+      const ask = list.filter((t) => {
+        const k = tileKey(t[0], t[1], t[2])
+        return tiles[k] == null && !(this.pending[k] && now - this.pending[k] < PENDING_MS)
+      })
+      if (!ask.length) return 0
+      ask.forEach((t) => (this.pending[tileKey(t[0], t[1], t[2])] = now))
+      this.request({ method: 'tiles', params: { tiles: ask } }).catch(() => {
+        ask.forEach((t) => delete this.pending[tileKey(t[0], t[1], t[2])])
+        this.dl = null
+        setText(this.status, 'Celular desconectado')
+      })
+      return ask.length
+    },
+
+    /** Baixa as cartas de um corredor ao longo de toda a rota, para uso sem celular em voo. */
+    startDownload() {
+      const st = getState()
+      const tr = getTracker()
+      const pts = []
+      if (tr.la != null) pts.push({ la: tr.la, lo: tr.lo })
+      st.route.forEach((w) => pts.push({ la: w.la, lo: w.lo }))
+      if (!pts.length) return
+      const all = corridorTiles(pts, [8, 9], 160)
+      const n = this.requestTiles(all)
+      this.dl = n ? { total: n, keys: all.map((t) => tileKey(t[0], t[1], t[2])) } : null
+      setText(this.status, n ? 'WAC 0/' + n : 'Cartas da rota já baixadas')
+    },
+
+    progress() {
+      if (!this.dl) return
+      const left = this.dl.keys.filter((k) => this.pending[k]).length
+      const done = this.dl.total - left
+      if (left <= 0) {
+        setText(this.status, 'WAC ' + this.dl.total + '/' + this.dl.total + ' pronto')
+        this.dl = null
+      } else {
+        setText(this.status, 'WAC ' + done + '/' + this.dl.total)
+      }
+    },
+
+    // ---- desenho ----
+
+    tick() {
+      const now = Date.now()
+      const tr = getTracker()
+      const fix = this.sensors.read()
+      if (fix) pushFix(tr, fix.la, fix.lo, now)
+      this.gpsOk = hasFix(tr, now)
+      if (tr.la != null) {
+        const sol = solve(getState(), tr.la, tr.lo, tr.gs)
+        if (sol && sol.sequenced) saveState()
+      }
+      this.draw()
+    },
+
+    center() {
+      const tr = getTracker()
+      const st = getState()
+      if (tr.la != null) return { la: tr.la, lo: tr.lo }
+      if (st.route.length) return st.route[st.act]
+      return DEFAULT_POS
+    },
+
+    draw() {
+      const c = this.canvas
+      const { W, H } = this
+      const st = getState()
+      const tr = getTracker()
+      const z = st.zoom
+      const ctr = this.center()
+      const ox = lonToPx(ctr.lo, z) - W / 2
+      const oy = latToPx(ctr.la, z) - H / 2
+      const sx = (lo) => Math.round(lonToPx(lo, z) - ox)
+      const sy = (la) => Math.round(latToPx(la, z) - oy)
+
+      c.clear({ x: 0, y: 0, w: W, h: H })
+      c.drawRect({ x1: 0, y1: 0, x2: W, y2: H, color: 0x0a1622 })
+
+      // carta WAC
+      if (st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX) {
+        const tiles = getTiles()
+        const missing = []
+        visibleTiles(ctr.la, ctr.lo, z, W, H).forEach((t) => {
+          const k = tileKey(t.z, t.x, t.y)
+          if (tiles[k] === 1) {
+            c.drawImage({ x: t.sx, y: t.sy, w: TILE, h: TILE, alpha: 255, image: 'data://download/' + tileFile(t.z, t.x, t.y) })
+          } else if (tiles[k] == null) {
+            missing.push([t.z, t.x, t.y])
+          }
+        })
+        if (missing.length && !this.dl) this.requestTiles(missing)
+      }
+
+      // rótulos: não desenha um por cima do outro
+      const boxes = []
+      const text = (x, y, str, size, color) => {
+        const w = str.length * size * 0.62
+        for (let i = 0; i < boxes.length; i++) {
+          const b = boxes[i]
+          if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + size > b[1]) return
+        }
+        boxes.push([x, y, w, size])
+        c.drawText({ x, y, text: str, text_size: size, color })
+      }
+
+      // rota: pernas futuras em branco, perna ativa em magenta
+      const r = st.route
+      const inRoute = {}
+      if (r.length) {
+        c.setPaint({ color: C.white, line_width: 3 })
+        for (let i = st.act; i < r.length - 1; i++) {
+          c.drawLine({ x1: sx(r[i].lo), y1: sy(r[i].la), x2: sx(r[i + 1].lo), y2: sy(r[i + 1].la), color: C.white })
+        }
+        const a = r[st.act]
+        const f = st.from || (tr.la != null ? { la: tr.la, lo: tr.lo } : null)
+        if (f) {
+          c.setPaint({ color: C.magenta, line_width: 5 })
+          c.drawLine({ x1: sx(f.lo), y1: sy(f.la), x2: sx(a.lo), y2: sy(a.la), color: C.magenta })
+        }
+        for (let i = st.act; i < r.length; i++) {
+          inRoute[r[i].id] = 1
+          const x = sx(r[i].lo)
+          const y = sy(r[i].la)
+          c.drawCircle({ center_x: x, center_y: y, radius: 8, color: C.magenta })
+          text(x + 11, y - 13, r[i].id, 22, C.magenta)
+        }
+      }
+
+      // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto
+      const list = getDb().inBox(pxToLat(oy + H, z), pxToLat(oy, z), pxToLon(ox, z), pxToLon(ox + W, z), 28)
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i]
+        if (inRoute[a.id]) continue
+        const x = sx(a.lo)
+        const y = sy(a.la)
+        const pub = (a.fl & F_PUBLIC) !== 0
+        c.drawCircle({ center_x: x, center_y: y, radius: pub ? 8 : 6, color: 0x000000 })
+        c.drawCircle({ center_x: x, center_y: y, radius: pub ? 6 : 4, color: pub ? C.cyan : C.grey })
+        if (pub || z >= 9) text(x + 9, y - 12, a.id, pub ? 20 : 16, C.white)
+      }
+
+      // aeronave no centro, apontando para o rumo no solo
+      if (tr.la != null) {
+        const ang = ((tr.trk || 0) * Math.PI) / 180
+        const cs = Math.cos(ang)
+        const sn = Math.sin(ang)
+        const px = sx(tr.lo)
+        const py = sy(tr.la)
+        const shape = [[0, -20], [5, -6], [20, 4], [20, 9], [5, 5], [4, 14], [9, 18], [-9, 18], [-4, 14], [-5, 5], [-20, 9], [-20, 4], [-5, -6]]
+        const pts = shape.map((p) => ({ x: Math.round(px + p[0] * cs - p[1] * sn), y: Math.round(py + p[0] * sn + p[1] * cs) }))
+        c.drawPoly({ data_array: pts, color: this.gpsOk ? C.white : C.red })
+      }
+
+      // escala
+      const npp = nmPerPx(ctr.la, z)
+      let step = SCALE_STEPS[0]
+      for (let i = 0; i < SCALE_STEPS.length; i++) {
+        if (SCALE_STEPS[i] / npp <= W * 0.3) step = SCALE_STEPS[i]
+      }
+      const len = Math.round(step / npp)
+      const bx = Math.round(W / 2 - len / 2)
+      const by = H - 52
+      c.setPaint({ color: C.white, line_width: 3 })
+      c.drawLine({ x1: bx, y1: by, x2: bx + len, y2: by, color: C.white })
+      c.drawText({ x: Math.round(W / 2 - 26), y: by - 30, text: step + 'NM', text_size: 20, color: C.white })
+      if (!this.gpsOk && !this.dl) c.drawText({ x: Math.round(W / 2 - 44), y: 76, text: 'SEM GPS', text_size: 20, color: C.red })
+    },
+  })
+)

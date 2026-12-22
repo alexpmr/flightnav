@@ -1,0 +1,120 @@
+// Gera imagens das telas para conferência visual, sem relógio nem simulador:
+//   npm run preview   ->  tools/preview/out/*.png
+// As páginas reais são empacotadas com imitações dos módulos @zos/* (pasta shim/).
+
+import { build } from 'esbuild'
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
+
+// playwright pode estar instalado globalmente, fora do alcance do import
+const { chromium } = createRequire(import.meta.url)('playwright')
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = join(here, '..', '..')
+const out = join(here, 'out')
+mkdirSync(out, { recursive: true })
+
+const zos = join(here, 'shim', 'zos.js')
+const alias = { '@zos/ui': join(here, 'shim', 'ui.js'), '@zeppos/zml/base-page': zos }
+for (const m of ['device', 'display', 'fs', 'sensor', 'storage', 'router', 'interaction']) alias['@zos/' + m] = zos
+
+async function bundle(page) {
+  const r = await build({
+    stdin: {
+      contents: `import { __render, __click } from '@zos/ui'\nimport './page/${page}/index.js'\nwindow.__render = __render; window.__click = __click`,
+      resolveDir: root,
+    },
+    bundle: true, write: false, format: 'iife', alias, logLevel: 'error',
+  })
+  return r.outputFiles[0].text
+}
+
+const assetDir = join(root, 'assets', 'common.r')
+const images = {}
+for (const f of readdirSync(assetDir)) {
+  if (f.endsWith('.png')) images[f] = 'data:image/png;base64,' + readFileSync(join(assetDir, f)).toString('base64')
+}
+const apt = readFileSync(join(assetDir, 'raw', 'apt.bin')).toString('base64')
+
+const SBBR = { id: 'SBBR', la: -15.871111, lo: -47.918611, nm: 'BRASILIA' }
+const SBGO = { id: 'SBGO', la: -16.632, lo: -49.2207, nm: 'GOIANIA' }
+const SBUL = { id: 'SBUL', la: -18.8836, lo: -48.2253, nm: 'UBERLANDIA' }
+const route = { route: [SBGO, SBUL], act: 0, from: { la: SBBR.la, lo: SBBR.lo }, mag: true, zoom: 8, wac: true }
+// decolou de SBBR para SBGO e está um pouco à direita da rota
+const flying = { la: -16.18, lo: -48.5, gs: 135, trk: 236, gps: true, compass: 250 }
+
+const scenes = [
+  { name: 'hsi', page: 'hsi', sim: flying, state: route, ticks: 6 },
+  { name: 'hsi-sem-rota', page: 'hsi', sim: { ...flying, gs: 0 }, state: null, ticks: 3 },
+  { name: 'hsi-sem-gps', page: 'hsi', sim: { ...flying, gps: false }, state: route, ticks: 3 },
+  { name: 'mapa', page: 'map', sim: flying, state: route, ticks: 4 },
+  { name: 'mapa-zoom', page: 'map', sim: flying, state: { ...route, zoom: 10 }, ticks: 4 },
+  { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
+  { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
+  { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
+  { name: 'proximos', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'near' },
+  { name: 'metar', page: 'wx', sim: flying, state: route, ticks: 0, tracker: true,
+    responses: { wx: { text: 'METAR SBGO 221800Z 08008KT 9999 SCT035 FEW040TCU 31/19 Q1012\nTAF SBGO 221500Z 2218/2318 09008KT 9999 SCT035 TX32/2218Z TN20/2309Z PROB30 2219/2223 TS' } } },
+  { name: 'metar-offline', page: 'wx', sim: flying, state: route, ticks: 0, tracker: true },
+]
+
+const browser = await chromium.launch()
+const size = Number(process.env.SCREEN || 480)
+for (const sc of scenes) {
+  const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 2 })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.setContent(`<body style="margin:0;background:#222"><canvas id="c" width="${size}" height="${size}"></canvas></body>`)
+  await page.evaluate(async ({ sc, images, apt, size }) => {
+    // relógio virtual: cada tick avança 1 s
+    let now = 1797984000000
+    Date.now = () => now
+    const timers = []
+    window.setInterval = (fn) => timers.push(fn)
+    window.clearInterval = () => {}
+    window.__advance = (n) => { for (let i = 0; i < n; i++) { now += 1000; timers.forEach((f) => f()) } }
+    window.__SIM = { ...sc.sim, w: size, t0: now }
+    window.__STORE = sc.state ? { fn_state: JSON.stringify(sc.state) } : {}
+    window.__NAV = []
+    window.__REQUESTS = []
+    window.__RESPONSES = sc.responses || {}
+    window.__KEYBOARD_TEXT = sc.keyboard || ''
+    const bin = Uint8Array.from(atob(apt), (c) => c.charCodeAt(0))
+    window.__FILES = { 'raw/apt.bin': bin.buffer }
+    window.__IMAGES = {}
+    await Promise.all(Object.keys(images).map((k) => new Promise((ok) => {
+      const im = new Image()
+      im.onload = () => {
+        // o build do Zepp redimensiona as imagens para a tela de destino
+        const s = size / 480
+        const cv = document.createElement('canvas')
+        cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s)
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height)
+        window.__IMAGES[k] = cv
+        ok()
+      }
+      im.src = images[k]
+    })))
+    const g = { db: null, tracker: null, state: null, tiles: null }
+    // páginas secundárias herdam a posição que o HSI já teria registrado
+    if (sc.tracker) g.tracker = { fixes: [], la: sc.sim.la, lo: sc.sim.lo, t: now, gs: sc.sim.gs, trk: sc.sim.trk }
+    window.getApp = () => ({ _options: { globalData: g } })
+    window.Page = (o) => { window.__PAGE = o }
+  }, { sc, images, apt, size })
+  await page.addScriptTag({ content: await bundle(sc.page) })
+  await page.evaluate(async ({ sc, size }) => {
+    const p = window.__PAGE
+    if (p.onInit) p.onInit(sc.params)
+    p.build()
+    window.__advance(sc.ticks)
+    await new Promise((r) => setTimeout(r, 50))
+    window.__render(document.getElementById('c').getContext('2d'), size, size, sc.scroll || 0)
+  }, { sc, size })
+  await page.locator('#c').screenshot({ path: join(out, sc.name + (size === 480 ? '' : '-' + size) + '.png') })
+  console.log(sc.name, errors.length ? 'ERROS: ' + errors.join(' | ') : 'ok')
+  await page.close()
+}
+await browser.close()

@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { createDb, F_PUBLIC } from '../lib/db.js'
+import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
+import { activate, addWpt, createTracker, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
+import { corridorTiles, keyFromFile, latToPx, lonToPx, pxToLat, pxToLon, tileBounds3857, tileFile, visibleTiles } from '../lib/tiles.js'
+import { declination } from '../lib/wmm.js'
+import { layersFor, wacUrl } from '../lib/wms.js'
+
+const buf = readFileSync(new URL('../assets/common.r/raw/apt.bin', import.meta.url))
+const db = createDb(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`)
+
+const SBBR = db.get(db.findIdent('SBBR'))
+const SBSP = db.get(db.findIdent('SBSP'))
+const SBGO = db.get(db.findIdent('SBGO'))
+
+test('base: todos os aeródromos da ANAC, ordenados e localizáveis', () => {
+  assert.ok(db.count > 4000)
+  for (let i = 1; i < db.count; i++) assert.ok(db.get(i - 1).id < db.get(i).id)
+  near(SBBR.la, -15.871, 0.01)
+  near(SBBR.lo, -47.919, 0.01)
+  near(SBBR.el, 3497, 30)
+  assert.equal(SBBR.uf, 'DF')
+  assert.ok(SBBR.fl & F_PUBLIC)
+  assert.equal(db.findIdent('ZZZZ'), -1)
+})
+
+test('base: busca por código, nome e município', () => {
+  assert.equal(db.search('sbbr', 5)[0].id, 'SBBR')
+  assert.ok(db.search('SBB', 20).every((a) => a.id.startsWith('SBB')))
+  assert.ok(db.search('GOIANIA', 20).some((a) => a.id === 'SBGO'))
+  assert.deepEqual(db.search('', 5), [])
+})
+
+test('base: mais próximos em ordem de distância', () => {
+  const list = db.nearest(SBBR.la, SBBR.lo, 10)
+  assert.equal(list[0].id, 'SBBR')
+  for (let i = 1; i < list.length; i++) {
+    assert.ok(distNm(SBBR.la, SBBR.lo, list[i - 1].la, list[i - 1].lo) <= distNm(SBBR.la, SBBR.lo, list[i].la, list[i].lo) + 0.2)
+  }
+  assert.ok(db.nearest(SBBR.la, SBBR.lo, 10, F_PUBLIC).every((a) => a.fl & F_PUBLIC))
+})
+
+test('geometria: distância e rumo conhecidos', () => {
+  // SBBR -> SBSP: cerca de 471 NM, rumo verdadeiro próximo de 171 graus
+  near(distNm(SBBR.la, SBBR.lo, SBSP.la, SBSP.lo), 471, 3)
+  near(bearing(SBBR.la, SBBR.lo, SBSP.la, SBSP.lo), 171, 2)
+  near(distNm(0, 0, 0, 1), 60.04, 0.05)
+  near(bearing(0, 0, 1, 0), 0, 1e-9)
+  near(bearing(0, 0, 0, 1), 90, 1e-9)
+  assert.equal(angDiff(350, 10), -20)
+  assert.equal(angDiff(10, 350), 20)
+})
+
+test('geometria: desvio lateral com sinal', () => {
+  // perna para o norte; aeronave 1 NM a leste -> à direita da rota
+  const r = crossTrack(0, 0, 1, 0, 0.5, 1 / 60.04)
+  near(r.xte, 1, 0.01)
+  near(r.atd, 30, 0.1)
+  near(crossTrack(0, 0, 1, 0, 0.5, -1 / 60.04).xte, -1, 0.01)
+})
+
+test('formatação', () => {
+  assert.equal(fmtDeg(4.6), '005°')
+  assert.equal(fmtDeg(359.7), '000°')
+  assert.equal(fmtDist(73.34), '73.3NM')
+  assert.equal(fmtDist(471.2), '471NM')
+  assert.equal(fmtEte(42 / 60 + 52 / 3600), '42:52')
+  assert.equal(fmtEte(1.5), '1h30')
+  assert.equal(fmtEte(null), '--:--')
+})
+
+test('declinação magnética no Brasil (WMM2025)', () => {
+  near(declination(-15.87, -47.92, 0, 2026.97), -22.16, 0.05)
+  near(declination(-3.0, -60.0, 0, 2026.97), -17.06, 0.05)
+})
+
+test('rastreador: velocidade e rumo a partir das posições', () => {
+  const tr = createTracker()
+  // 120 kt para o leste no equador: 1/30 NM por segundo
+  for (let s = 0; s <= 10; s++) pushFix(tr, 0, (s * (120 / 3600)) / 60.04, s * 1000)
+  near(tr.gs, 120, 1)
+  near(tr.trk, 90, 0.5)
+  assert.ok(hasFix(tr, 10500))
+  assert.ok(!hasFix(tr, 20000))
+})
+
+test('rastreador: parado não inventa rumo', () => {
+  const tr = createTracker()
+  for (let s = 0; s <= 8; s++) pushFix(tr, -15.87 + (s % 2) * 1e-6, -47.92, s * 1000)
+  assert.equal(tr.trk, null)
+  assert.ok(tr.gs < 1)
+})
+
+test('rota: Direct-to, solução do HSI e sequenciamento', () => {
+  const st = emptyRoute()
+  const pos = { la: SBBR.la, lo: SBBR.lo }
+  addWpt(st, SBGO, pos)
+  addWpt(st, SBSP, pos)
+  assert.equal(st.act, 0)
+  let s = solve(st, pos.la, pos.lo, 120)
+  assert.equal(s.wpt.id, 'SBGO')
+  near(s.xte, 0, 0.01)
+  near(s.dtk, s.brg, 0.01)
+  near(s.ete, s.dist / 120, 1e-9)
+  near(s.radial, (s.brg + 180) % 360, 1)
+  assert.ok(s.total > s.dist + 400)
+
+  // 2 NM à direita da rota, a meio caminho
+  const mid = { la: (SBBR.la + SBGO.la) / 2, lo: (SBBR.lo + SBGO.lo) / 2 }
+  const off = { la: mid.la + 2 / 60, lo: mid.lo - 0.5 / 60 }
+  s = solve(st, off.la, off.lo, 120)
+  assert.ok(Math.abs(s.xte) > 1 && Math.abs(s.xte) < 3)
+  // o curso desejado continua sendo o da perna, não o rumo direto
+  near(s.dtk, bearing(SBBR.la, SBBR.lo, SBGO.la, SBGO.lo), 1)
+
+  // sobre SBGO: passa para SBSP, e a perna nova começa em SBGO
+  s = solve(st, SBGO.la, SBGO.lo + 0.001, 120)
+  assert.ok(s.sequenced)
+  assert.equal(s.wpt.id, 'SBSP')
+  assert.ok(s.last)
+  near(st.from.la, SBGO.la, 1e-9)
+
+  // no destino não há para onde sequenciar
+  s = solve(st, SBSP.la, SBSP.lo, 120)
+  assert.ok(!s.sequenced)
+  assert.equal(solve(emptyRoute(), 0, 0, 100), null)
+})
+
+test('rota: remover e reativar waypoints', () => {
+  const st = emptyRoute()
+  const pos = { la: -16, lo: -48 }
+  ;[SBBR, SBGO, SBSP].forEach((w) => addWpt(st, w, pos))
+  activate(st, 2, pos)
+  removeWpt(st, 0, pos)
+  assert.equal(st.act, 1)
+  assert.equal(st.route[st.act].id, 'SBSP')
+  removeWpt(st, 1, pos)
+  assert.equal(st.route[st.act].id, 'SBGO')
+  removeWpt(st, 0, pos)
+  assert.equal(st.route.length, 0)
+  assert.equal(st.from, null)
+})
+
+test('tiles: projeção, cobertura da tela e corredor da rota', () => {
+  near(pxToLat(latToPx(-15.87, 9), 9), -15.87, 1e-9)
+  near(pxToLon(lonToPx(-47.92, 9), 9), -47.92, 1e-9)
+  const vis = visibleTiles(-15.87, -47.92, 9, 480, 480)
+  assert.ok(vis.length >= 4 && vis.length <= 9)
+  assert.ok(vis.every((t) => t.sx > -256 && t.sx < 480 && t.sy > -256 && t.sy < 480))
+  assert.equal(keyFromFile('data://download/' + tileFile(9, 187, 278)), '9_187_278')
+  const cor = corridorTiles([SBBR, SBGO], [8, 9], 160)
+  assert.ok(cor.length > 10 && cor.length <= 160)
+  assert.equal(new Set(cor.map(String)).size, cor.length)
+  const b = tileBounds3857(0, 0, 0)
+  near(b[0], -20037508.34, 0.01)
+  near(b[3], 20037508.34, 0.01)
+})
+
+test('WMS: escolhe as cartas WAC que cobrem o tile', () => {
+  const t = visibleTiles(-15.87, -47.92, 9, 10, 10)[0]
+  assert.deepEqual(layersFor(t.z, t.x, t.y), ['ICA:WAC_3140_BRASILIA'])
+  const url = wacUrl(t.z, t.x, t.y)
+  assert.match(url, /srs=EPSG:3857/)
+  assert.match(url, /layers=ICA:WAC_3140_BRASILIA&bbox=-?\d/)
+  // meio do Atlântico: sem carta
+  const sea = visibleTiles(-20, -10, 9, 10, 10)[0]
+  assert.equal(wacUrl(sea.z, sea.x, sea.y), null)
+})
