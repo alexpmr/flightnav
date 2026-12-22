@@ -19,6 +19,7 @@ import {
   screen,
   startSensors,
 } from '../../lib/platform.js'
+import { createAlertBanner } from '../../lib/alertui.js'
 import {
   corridorTiles,
   keyFromFile,
@@ -71,9 +72,13 @@ Page(
         },
       })
 
+      this.banner = createAlertBanner(W, H)
+
       if (this.downloadMode) this.startDownload()
+      this.n = 0
       this.tick()
-      this.timer = setInterval(() => this.tick(), 2000)
+      // posição e alertas a cada segundo; o mapa é redesenhado a cada dois
+      this.timer = setInterval(() => this.tick(), 1000)
     },
 
     onDestroy() {
@@ -170,11 +175,10 @@ Page(
       const fix = this.sensors.read()
       if (fix) pushFix(tr, fix.la, fix.lo, now)
       this.gpsOk = hasFix(tr, now)
-      if (tr.la != null) {
-        const sol = solve(getState(), tr.la, tr.lo, tr.gs)
-        if (sol && sol.sequenced) saveState()
-      }
-      this.draw()
+      const sol = tr.la != null ? solve(getState(), tr.la, tr.lo, tr.gs) : null
+      if (sol && sol.sequenced) saveState()
+      this.banner.update(getState().al, { now, gpsOk: this.gpsOk, gs: tr.gs, sol })
+      if (this.n++ % 2 === 0) this.draw()
     },
 
     center() {

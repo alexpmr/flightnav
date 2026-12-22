@@ -51,6 +51,9 @@ const scenes = [
   { name: 'hsi-sem-gps', page: 'hsi', sim: { ...flying, gps: false }, state: route, ticks: 3 },
   { name: 'mapa', page: 'map', sim: flying, state: route, ticks: 4 },
   { name: 'mapa-zoom', page: 'map', sim: flying, state: { ...route, zoom: 10 }, ticks: 4 },
+  // 3 NM de SBGO com alerta de waypoint em 5 NM
+  { name: 'hsi-alerta', page: 'hsi', sim: { ...flying, la: -16.615, lo: -49.17, trk: 251 }, state: route, ticks: 6 },
+  { name: 'alertas', page: 'alerts', sim: flying, state: { ...route, al: { fuel: 30, wpt: 5, xte: 2, gps: true } }, ticks: 0 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
@@ -98,7 +101,7 @@ for (const sc of scenes) {
       }
       im.src = images[k]
     })))
-    const g = { db: null, tracker: null, state: null, tiles: null }
+    const g = { db: null, tracker: null, state: null, tiles: null, alerts: null }
     // páginas secundárias herdam a posição que o HSI já teria registrado
     if (sc.tracker) g.tracker = { fixes: [], la: sc.sim.la, lo: sc.sim.lo, t: now, gs: sc.sim.gs, trk: sc.sim.trk }
     window.getApp = () => ({ _options: { globalData: g } })

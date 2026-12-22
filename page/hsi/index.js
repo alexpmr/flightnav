@@ -16,6 +16,7 @@ import {
   screen,
   startSensors,
 } from '../../lib/platform.js'
+import { createAlertBanner } from '../../lib/alertui.js'
 import { C, label, setText } from '../../lib/ui.js'
 
 const PX_PER_NM = 50 // um ponto do CDI = 1 NM
@@ -103,6 +104,8 @@ Page({
       },
     })
 
+    this.banner = createAlertBanner(W, H)
+
     this.tick()
     this.timer = setInterval(() => this.tick(), 1000)
   },
@@ -172,6 +175,7 @@ Page({
 
     const sol = la != null ? solve(st, la, lo, tr.gs) : null
     if (sol && sol.sequenced) saveState()
+    this.banner.update(st.al, { now, gpsOk: ok, gs: tr.gs, sol })
     const show = !!sol
     this.crs.setProperty(prop.VISIBLE, show)
     this.cdi.setProperty(prop.VISIBLE, show)

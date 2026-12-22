@@ -34,6 +34,10 @@ export class Compass {
   getStatus() { return true }
   getDirectionAngle() { return sim().compass }
 }
+export const VIBRATOR_SCENE_STRONG_REMINDER = 1
+export class Vibrator {
+  start() { window.__BUZZ = (window.__BUZZ || 0) + 1 }
+}
 // @zos/storage
 export class LocalStorage {
   getItem(k) { return window.__STORE[k] }

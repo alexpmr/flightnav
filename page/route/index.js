@@ -76,6 +76,7 @@ Page({
     item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
     item('Mapa', () => push({ url: 'page/map/index' }))
     item('METAR / TAF', () => push({ url: 'page/wx/index' }))
+    item('Alertas', () => push({ url: 'page/alerts/index' }))
     if (st.route.length) {
       item('Baixar cartas WAC da rota', () => push({ url: 'page/map/index', params: 'download' }))
     }

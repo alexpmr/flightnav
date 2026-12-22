@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.1.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.2.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -33,8 +33,10 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   do DECEA de fundo.
 - **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
 - Rumos **magnéticos** (declinação pelo modelo WMM2025, calculada no relógio) ou verdadeiros.
+- **Alertas configuráveis**, com vibração e faixa na tela: troca de tanque, aproximação do
+  waypoint, fora da rota e GPS perdido.
 
-Helipontos e helidecks não entram nesta versão. Alertas configuráveis e registro de voo também não.
+Helipontos e helidecks não entram nesta versão. Registro de voo também não.
 
 ## Como usar
 
@@ -52,6 +54,23 @@ parado, usa a bússola do relógio (HDG). Em voo, o rumo no solo não é a proa 
 diferença é a correção de deriva.
 
 A tela fica acesa enquanto o HSI ou o Mapa estão abertos, o que consome bateria.
+
+### Alertas
+
+Em **Rota → Alertas**, cada botão percorre os valores possíveis:
+
+| Alerta | Opções | Padrão | Comportamento |
+|---|---|---|---|
+| Tanque | 15, 20, 30, 45, 60 min | desligado | conta a partir da decolagem (40 kt) e repete; fica na tela e vibra a cada 10 s até tocar |
+| Waypoint | 2, 5, 10 NM | 5 NM | uma vez por waypoint, ao chegar à distância |
+| Fora da rota | 1, 2, 5 NM | desligado | ao passar do desvio lateral; rearma ao voltar para a rota |
+| GPS perdido | ligado / desligado | ligado | sem posição por mais de 5 s |
+
+Os alertas só funcionam com o **HSI ou o Mapa abertos**: o app não roda em segundo plano. A
+contagem do tanque recomeça se o app for fechado. Alertas de vento cruzado e visibilidade
+dependeriam de METAR em voo e não foram incluídos.
+
+![Alerta de waypoint](docs/alerta.png)
 
 ### Cartas WAC
 
@@ -118,9 +137,9 @@ As imagens do HSI são desenhadas por `npm run assets`.
 
 ```
 app.json, app.js      configuração e ponto de entrada
-page/hsi|map|route|search|wx   telas do relógio
+page/hsi|map|route|search|wx|alerts   telas do relógio
 app-side/             serviço que roda no celular (cartas e meteorologia)
-lib/                  geo, nav, db, tiles, wmm, wms: JavaScript puro, com testes
+lib/                  geo, nav, db, tiles, wmm, wms, alerts: JavaScript puro, com testes
 lib/platform.js       tudo o que depende do Zepp OS
 tools/                geradores de dados e imagens, e a prévia de layout
 ```
@@ -135,4 +154,5 @@ Sem acesso ao aparelho, estes pontos seguem a documentação da Zepp mas não fo
 - O fluxo completo das cartas: download pelo app Zepp, conversão e transferência por Bluetooth,
   e o tempo que leva para um corredor de rota.
 - Teclado do sistema na busca e os botões físicos.
+- Intensidade da vibração dos alertas e se ela é perceptível em voo.
 - Fonte do relógio: tamanhos e quebras de texto podem diferir da prévia.

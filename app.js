@@ -8,6 +8,7 @@ App(
       tracker: null,
       state: null,
       tiles: null,
+      alerts: null,
     },
     onCreate() {},
     onDestroy() {},
