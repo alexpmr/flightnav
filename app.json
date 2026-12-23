@@ -5,8 +5,8 @@
     "appName": "PT2VHF Flight Nav",
     "appType": "app",
     "version": {
-      "code": 15,
-      "name": "0.10.1"
+      "code": 16,
+      "name": "0.11.0"
     },
     "icon": "icon.png",
     "vender": "PT2VHF",
@@ -39,7 +39,10 @@
             "page/search/index",
             "page/wx/index",
             "page/alerts/index",
-            "page/log/index"
+            "page/log/index",
+            "page/plans/index",
+            "page/plan/index",
+            "page/about/index"
           ]
         },
         "app-side": {

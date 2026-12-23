@@ -5,17 +5,19 @@ import { createWidget, widget } from '@zos/ui'
 
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { activate, clearRoute, removeWpt, reverseRoute } from '../../lib/nav.js'
-import { clearTiles, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
+import { clearTiles, getState, getTracker, refBearing, saveState, screen, unwinding } from '../../lib/platform.js'
 import { button, C, createPool, label } from '../../lib/ui.js'
 
 Page({
   build() {
     this.pool = createPool()
+    if (unwinding()) return
     this.render()
   },
 
   // A busca volta para cá com back(); a lista precisa refletir o waypoint novo.
   onResume() {
+    if (unwinding()) return
     this.render()
   },
 
@@ -73,6 +75,7 @@ Page({
 
     const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
     item('+ Adicionar ponto', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
+    item('Planos de voo', () => push({ url: 'page/plans/index' }), { color: C.cyan })
     item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
     item('EMERGÊNCIA: ir ao mais próximo', () => push({ url: 'page/search/index', params: 'emerg' }), { color: C.red })
     item('Mapa', () => push({ url: 'page/map/index' }))
@@ -120,6 +123,7 @@ Page({
         this.render()
       }, { bg: C.btnWarn })
     }
+    item('Sobre', () => push({ url: 'page/about/index' }))
     // folga no fim para a última linha subir acima da curva da tela
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))
   },

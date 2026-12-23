@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.10.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.11.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -52,7 +52,25 @@ do mapa. A busca por código ou nome sempre encontra os dois. Fixos de procedime
 (como `CY006`) ficaram de fora. No registro de voo, uma pista a até 3 NM tem preferência; sem
 pista por perto, vale um heliponto a até 1 NM.
 
-### Emergência
+### Planos de voo
+
+Em **Rota > Planos de voo** ficam até 30 planos guardados no relógio, cada um com
+até 40 pontos (aeródromos, helipontos, VORs e fixos).
+
+- **Criar**: "Guardar rota atual" copia a rota em uso; "Plano novo" começa vazio.
+- **Editar**: adicionar ponto (pela busca), subir um ponto na ordem (seta), tirar (X),
+  inverter e renomear. Sem nome escolhido, o plano se chama origem-destino.
+- **Abrir**: o app pergunta **Do início** (vai ao primeiro ponto) ou **De onde estou**
+  (acha a perna mais próxima da posição atual e segue para o fim dela). Abrir
+  substitui a rota em uso e volta ao HSI; o plano guardado não é alterado.
+- **Apagar**: dois toques, para não apagar sem querer.
+
+## Sobre
+
+**Rota > Sobre** mostra a versão, quantos aeródromos, helipontos, VORs e fixos há na
+base embutida e as datas dos dados: a emenda do DECEA e a lista da ANAC.
+
+## Emergência
 
 No HSI, o **botão de baixo** abre a lista dos aeródromos mais próximos da posição atual, com
 rumo, distância, comprimento e piso da pista mais longa (da ANAC nos privados e do DECEA nos

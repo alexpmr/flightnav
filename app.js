@@ -6,6 +6,8 @@ App(
     globalData: {
       db: null,
       basemap: null,
+      plans: null,
+      goHome: false,
       tracker: null,
       state: null,
       tiles: null,

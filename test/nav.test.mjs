@@ -314,9 +314,27 @@ test('helipontos e fixos: marcados, filtráveis e depois das pistas', () => {
   assert.ok(Math.abs(f.la + 21.9245) < 0.001 && Math.abs(f.lo + 44.1927) < 0.001)
 })
 
-test('versão da tela de abertura acompanha o app.json', () => {
+test('versão mostrada no app acompanha o app.json; abertura é a primeira página', async () => {
   const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'))
-  const splash = readFileSync(new URL('../page/splash/index.js', import.meta.url), 'utf8')
-  assert.ok(splash.includes("const VERSION = '" + app.app.version.name + "'"))
+  const { VERSION } = await import('../lib/version.js')
+  assert.equal(VERSION, app.app.version.name)
   assert.equal(app.targets.common.module.page.pages[0], 'page/splash/index')
+})
+
+test('resumo da tela Sobre bate com a base embutida', async () => {
+  const { DB_INFO } = await import('../lib/dbinfo.js')
+  const n = { aerodromos: 0, publicos: 0, helipontos: 0, vors: 0, fixos: 0 }
+  for (let i = 0; i < db.count; i++) {
+    const f = db.get(i).fl
+    if (f & F_VOR) n.vors++
+    else if (f & F_HELI) n.helipontos++
+    else if (f & F_FIX) n.fixos++
+    else {
+      n.aerodromos++
+      if (f & F_PUBLIC) n.publicos++
+    }
+  }
+  for (const k in n) assert.equal(DB_INFO[k], n[k], k)
+  assert.match(DB_INFO.deceaEmenda, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(DB_INFO.anac, /^\d{4}-\d{2}-\d{2}$/)
 })

@@ -193,6 +193,24 @@ def main():
         f"{OUT.relative_to(ROOT)}: {len(items) - vors - heli - fixes} aeródromos ({pub} públicos), "
         f"{heli} helipontos, {vors} VORs e {fixes} fixos; {len(buf)} bytes, base {max(stamps)}"
     )
+    # Resumo para a tela "Sobre"
+    decea = json.loads(FIX_SRC.read_text(encoding="utf-8"))
+    iso = lambda st: f"{st[:4]}-{st[4:6]}-{st[6:8]}"
+    info = {
+        "aerodromos": len(items) - vors - heli - fixes,
+        "publicos": pub,
+        "helipontos": heli,
+        "vors": vors,
+        "fixos": fixes,
+        "anac": iso(max(stamps)),
+        "deceaEmenda": decea["emenda"],
+        "deceaBaixado": decea["baixado"],
+    }
+    (ROOT / "lib" / "dbinfo.js").write_text(
+        "// Gerado por tools/build_airports.py: resumo da base embutida para a tela Sobre.\n"
+        "export const DB_INFO = " + json.dumps(info, indent=2) + "\n",
+        encoding="utf-8",
+    )
     nolen = sum(1 for i in items if not i[4] & (8 | 16 | 64) and not i[6])
     print(f"pistas completadas pelo DECEA: {filled}; aeródromos sem comprimento de pista: {nolen}")
 

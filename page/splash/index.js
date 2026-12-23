@@ -6,9 +6,9 @@ import { createWidget, event, widget } from '@zos/ui'
 
 import { getDb, screen } from '../../lib/platform.js'
 import { C, label } from '../../lib/ui.js'
+import { VERSION } from '../../lib/version.js'
 
 const SHOW_MS = 2200
-const VERSION = '0.10.1'
 
 Page({
   build() {

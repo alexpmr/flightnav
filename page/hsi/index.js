@@ -7,6 +7,7 @@ import { createWidget, event, prop, widget } from '@zos/ui'
 import { angDiff, fmtDeg, fmtDist, fmtEte, norm360 } from '../../lib/geo.js'
 import { activate, hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
+  arrivedHome,
   declAt,
   getState,
   getTracker,
@@ -27,6 +28,7 @@ const EASE = 0.4 // fração do caminho até o alvo percorrida a cada quadro
 
 Page({
   onInit() {
+    arrivedHome() // fim da volta depois de abrir um plano de voo
     keepAwake()
     this.sensors = startSensors()
     this.blink = false
@@ -117,6 +119,10 @@ Page({
     this.tick()
     this.timer = setInterval(() => this.tick(), 1000)
     this.frameTimer = setInterval(() => this.frame(), FRAME_MS)
+  },
+
+  onResume() {
+    arrivedHome()
   },
 
   onDestroy() {

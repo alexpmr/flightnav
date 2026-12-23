@@ -57,6 +57,19 @@ const route = { route: [SBGO, SBUL], act: 0, from: { la: SBBR.la, lo: SBBR.lo },
 // decolou de SBBR para SBGO e está um pouco à direita da rota
 const flying = { la: -16.18, lo: -48.5, gs: 135, trk: 236, gps: true, compass: 250 }
 
+const demoPlans = [
+  {
+    name: 'SBBR-SBUL', auto: true,
+    pts: [
+      { id: 'SBBR', la: -15.8711, lo: -47.9186, nm: 'Brasília' },
+      { id: 'BSI', la: -15.8722, lo: -48.0225, nm: 'Brasília VOR', dv: -22 },
+      { id: 'SWLC', la: -17.8347, lo: -50.9561, nm: 'Rio Verde' },
+      { id: 'SBUL', la: -18.8836, lo: -48.2253, nm: 'Uberlândia' },
+    ],
+  },
+  { name: 'NAVEGACAO GOIAS', auto: false, pts: [{ id: 'SBGO', la: -16.632, lo: -49.2207, nm: 'Goiânia' }, { id: 'SWNV', la: -16.6, lo: -49.3, nm: '' }] },
+]
+
 const scenes = [
   { name: 'hsi', page: 'hsi', sim: flying, state: route, ticks: 6 },
   { name: 'hsi-sem-rota', page: 'hsi', sim: { ...flying, gs: 0 }, state: null, ticks: 3 },
@@ -88,6 +101,11 @@ const scenes = [
   { name: 'mapa-sp', page: 'map', sim: { la: -23.59, lo: -46.68, gs: 90, trk: 40, gps: true, compass: 60 }, state: { route: [], act: 0, from: null, mag: true, zoom: 10, wac: false }, ticks: 4 },
   { name: 'busca-fixo', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'TOK' },
   { name: 'mapa-fundo-longe', page: 'map', sim: { la: -15.8, lo: -47.9, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 6, wac: false }, ticks: 4 },
+  { name: 'planos', page: 'plans', sim: flying, state: route, ticks: 0, tracker: true, plans: demoPlans },
+  { name: 'plano', page: 'plan', sim: flying, state: route, ticks: 0, tracker: true, plans: demoPlans, params: '0' },
+  { name: 'plano-fim', page: 'plan', sim: flying, state: route, ticks: 0, tracker: true, plans: demoPlans, params: '0', scroll: 330 },
+  { name: 'sobre', page: 'about', sim: flying, state: route, ticks: 0 },
+  { name: 'sobre-fim', page: 'about', sim: flying, state: route, ticks: 0, scroll: 380 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
@@ -116,6 +134,7 @@ for (const sc of scenes) {
     window.__advance = (n) => { for (let i = 0; i < n; i++) { now += 1000; timers.forEach((f) => f()) } }
     window.__SIM = { ...sc.sim, w: size, t0: now }
     window.__STORE = sc.state ? { fn_state: JSON.stringify(sc.state) } : {}
+    if (sc.plans) window.__STORE.fn_plans = JSON.stringify(sc.plans)
     if (Object.keys(wacTiles).length) window.__STORE.fn_tiles = JSON.stringify(wacTiles)
     if (sc.log) window.__STORE.fn_log = JSON.stringify(sc.log)
     if (sc.cur) window.__STORE.fn_cur = JSON.stringify({ ...sc.cur, t0: now - sc.cur.ago, last: now })
