@@ -18,6 +18,7 @@ import {
   saveTiles,
   screen,
   startSensors,
+  tickLog,
 } from '../../lib/platform.js'
 import { createAlertBanner } from '../../lib/alertui.js'
 import {
@@ -178,6 +179,7 @@ Page(
       const sol = tr.la != null ? solve(getState(), tr.la, tr.lo, tr.gs) : null
       if (sol && sol.sequenced) saveState()
       this.banner.update(getState().al, { now, gpsOk: this.gpsOk, gs: tr.gs, sol })
+      tickLog(now, this.gpsOk)
       if (this.n++ % 2 === 0) this.draw()
     },
 

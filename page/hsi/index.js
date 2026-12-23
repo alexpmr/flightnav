@@ -15,6 +15,7 @@ import {
   saveState,
   screen,
   startSensors,
+  tickLog,
 } from '../../lib/platform.js'
 import { createAlertBanner } from '../../lib/alertui.js'
 import { C, label, setText } from '../../lib/ui.js'
@@ -176,6 +177,7 @@ Page({
     const sol = la != null ? solve(st, la, lo, tr.gs) : null
     if (sol && sol.sequenced) saveState()
     this.banner.update(st.al, { now, gpsOk: ok, gs: tr.gs, sol })
+    tickLog(now, ok)
     const show = !!sol
     this.crs.setProperty(prop.VISIBLE, show)
     this.cdi.setProperty(prop.VISIBLE, show)

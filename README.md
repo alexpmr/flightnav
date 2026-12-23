@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.2.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.3.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -33,10 +33,11 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   do DECEA de fundo.
 - **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
 - Rumos **magnéticos** (declinação pelo modelo WMM2025, calculada no relógio) ou verdadeiros.
+- **Registro de voo** automático: origem, destino, horário, duração, distância e velocidade máxima.
 - **Alertas configuráveis**, com vibração e faixa na tela: troca de tanque, aproximação do
   waypoint, fora da rota e GPS perdido.
 
-Helipontos e helidecks não entram nesta versão. Registro de voo também não.
+Helipontos e helidecks não entram nesta versão.
 
 ## Como usar
 
@@ -71,6 +72,23 @@ contagem do tanque recomeça se o app for fechado. Alertas de vento cruzado e vi
 dependeriam de METAR em voo e não foram incluídos.
 
 ![Alerta de waypoint](docs/alerta.png)
+
+### Registro de voo
+
+O registro é automático, sem botão de iniciar:
+
+- **Decolagem**: 5 s seguidos acima de 40 kt. O horário gravado é o do início da corrida.
+- **Pouso**: 30 s seguidos abaixo de 25 kt. Toque e arremetida não encerra o voo.
+- **Origem e destino**: o aeródromo da base a até 3 NM do ponto; fora disso fica `----`.
+
+Em **Rota → Registro de voo** aparecem o voo em andamento, o total de horas e os últimos 50
+voos, com horários em UTC. O registro fica só no relógio; ainda não há exportação.
+
+Como os alertas, o registro só acompanha o voo com o **HSI ou o Mapa abertos**. Se o app for
+fechado em voo e reaberto em até 10 minutos, o voo continua; depois disso ele é encerrado no
+último instante conhecido. A distância é a soma do trajeto percorrido enquanto o app esteve aberto.
+
+![Registro de voo](docs/registro.png)
 
 ### Cartas WAC
 
@@ -137,9 +155,9 @@ As imagens do HSI são desenhadas por `npm run assets`.
 
 ```
 app.json, app.js      configuração e ponto de entrada
-page/hsi|map|route|search|wx|alerts   telas do relógio
+page/hsi|map|route|search|wx|alerts|log   telas do relógio
 app-side/             serviço que roda no celular (cartas e meteorologia)
-lib/                  geo, nav, db, tiles, wmm, wms, alerts: JavaScript puro, com testes
+lib/                  geo, nav, db, tiles, wmm, wms, alerts, flightlog: JavaScript puro, com testes
 lib/platform.js       tudo o que depende do Zepp OS
 tools/                geradores de dados e imagens, e a prévia de layout
 ```

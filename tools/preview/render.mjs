@@ -54,6 +54,13 @@ const scenes = [
   // 3 NM de SBGO com alerta de waypoint em 5 NM
   { name: 'hsi-alerta', page: 'hsi', sim: { ...flying, la: -16.615, lo: -49.17, trk: 251 }, state: route, ticks: 6 },
   { name: 'alertas', page: 'alerts', sim: flying, state: { ...route, al: { fuel: 30, wpt: 5, xte: 2, gps: true } }, ticks: 0 },
+  { name: 'registro', page: 'log', sim: flying, state: route, ticks: 0,
+    cur: { ago: 42 * 60000, from: 'SBBR', dist: 91.4, max: 141, la: -16.18, lo: -48.5 },
+    log: [
+      { t0: Date.UTC(2026, 11, 20, 13, 5), t1: Date.UTC(2026, 11, 20, 14, 22), from: 'SBGO', to: 'SBBR', dist: 96.2, max: 138 },
+      { t0: Date.UTC(2026, 11, 19, 17, 40), t1: Date.UTC(2026, 11, 19, 19, 31), from: 'SBBR', to: 'SBUL', dist: 189.7, max: 144 },
+      { t0: Date.UTC(2026, 11, 12, 11, 10), t1: Date.UTC(2026, 11, 12, 11, 52), from: 'SWUZ', to: '', dist: 61.0, max: 121 },
+    ] },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
@@ -81,6 +88,8 @@ for (const sc of scenes) {
     window.__advance = (n) => { for (let i = 0; i < n; i++) { now += 1000; timers.forEach((f) => f()) } }
     window.__SIM = { ...sc.sim, w: size, t0: now }
     window.__STORE = sc.state ? { fn_state: JSON.stringify(sc.state) } : {}
+    if (sc.log) window.__STORE.fn_log = JSON.stringify(sc.log)
+    if (sc.cur) window.__STORE.fn_cur = JSON.stringify({ ...sc.cur, t0: now - sc.cur.ago, last: now })
     window.__NAV = []
     window.__REQUESTS = []
     window.__RESPONSES = sc.responses || {}
@@ -101,7 +110,7 @@ for (const sc of scenes) {
       }
       im.src = images[k]
     })))
-    const g = { db: null, tracker: null, state: null, tiles: null, alerts: null }
+    const g = { db: null, tracker: null, state: null, tiles: null, alerts: null, log: null, logRt: null, logSaved: 0 }
     // páginas secundárias herdam a posição que o HSI já teria registrado
     if (sc.tracker) g.tracker = { fixes: [], la: sc.sim.la, lo: sc.sim.lo, t: now, gs: sc.sim.gs, trk: sc.sim.trk }
     window.getApp = () => ({ _options: { globalData: g } })
