@@ -37,6 +37,7 @@ for (const f of readdirSync(assetDir)) {
   if (f.endsWith('.png')) images[f] = 'data:image/png;base64,' + readFileSync(join(assetDir, f)).toString('base64')
 }
 const apt = readFileSync(join(assetDir, 'raw', 'apt.bin')).toString('base64')
+const mapBin = readFileSync(join(assetDir, 'raw', 'map.bin')).toString('base64')
 
 const SBBR = { id: 'SBBR', la: -15.871111, lo: -47.918611, nm: 'BRASILIA' }
 const SBGO = { id: 'SBGO', la: -16.632, lo: -49.2207, nm: 'GOIANIA' }
@@ -65,6 +66,10 @@ const scenes = [
   // voando para o VOR de Goiânia: radial pela declinação publicada da estação
   { name: 'hsi-vor', page: 'hsi', sim: flying, ticks: 6,
     state: { ...route, route: [{ id: 'GNV', la: -16.641086, lo: -49.211242, nm: 'GOIANIA', dv: -22 }, SBUL] } },
+  // litoral: Rio de Janeiro, zoom afastado e aproximado
+  { name: 'mapa-fundo', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4 },
+  { name: 'mapa-fundo-perto', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: false }, ticks: 4 },
+  { name: 'mapa-fundo-longe', page: 'map', sim: { la: -15.8, lo: -47.9, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 6, wac: false }, ticks: 4 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
@@ -83,7 +88,7 @@ for (const sc of scenes) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.setContent(`<body style="margin:0;background:#222"><canvas id="c" width="${size}" height="${size}"></canvas></body>`)
-  await page.evaluate(async ({ sc, images, apt, size }) => {
+  await page.evaluate(async ({ sc, images, apt, mapBin, size }) => {
     // relógio virtual: cada tick avança 1 s
     let now = 1797984000000
     Date.now = () => now
@@ -100,7 +105,8 @@ for (const sc of scenes) {
     window.__RESPONSES = sc.responses || {}
     window.__KEYBOARD_TEXT = sc.keyboard || ''
     const bin = Uint8Array.from(atob(apt), (c) => c.charCodeAt(0))
-    window.__FILES = { 'raw/apt.bin': bin.buffer }
+    const mbin = Uint8Array.from(atob(mapBin), (c) => c.charCodeAt(0))
+    window.__FILES = { 'raw/apt.bin': bin.buffer, 'raw/map.bin': mbin.buffer }
     window.__IMAGES = {}
     await Promise.all(Object.keys(images).map((k) => new Promise((ok) => {
       const im = new Image()
@@ -120,7 +126,7 @@ for (const sc of scenes) {
     if (sc.tracker) g.tracker = { fixes: [], la: sc.sim.la, lo: sc.sim.lo, t: now, gs: sc.sim.gs, trk: sc.sim.trk }
     window.getApp = () => ({ _options: { globalData: g } })
     window.Page = (o) => { window.__PAGE = o }
-  }, { sc, images, apt, size })
+  }, { sc, images, apt, mapBin, size })
   await page.addScriptTag({ content: await bundle(sc.page) })
   await page.evaluate(async ({ sc, size }) => {
     const p = window.__PAGE

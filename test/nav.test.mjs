@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
+import { createBasemap, L_COAST, L_STATE } from '../lib/basemap.js'
 import { createDb, F_PUBLIC, F_VOR } from '../lib/db.js'
 import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
 import { activate, addWpt, createTracker, directTo, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
@@ -252,4 +253,33 @@ test('pistas: públicos têm comprimento e piso vindos do DECEA', () => {
     else assert.ok(a.len >= 300 && a.len <= 5000, a.id + ' ' + a.len)
   }
   assert.ok(semPista <= 10, semPista + ' públicos sem pista de ' + pub)
+})
+
+test('mapa de fundo: linhas e cidades recortadas pelo retângulo', () => {
+  const b = readFileSync(new URL('../assets/common.r/raw/map.bin', import.meta.url))
+  const map = createBasemap(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
+  assert.ok(map.nLines > 1000 && map.nPlaces > 300)
+  // Rio de Janeiro: tem litoral, e todo ponto devolvido fica perto do retângulo
+  const types = {}
+  let pts = 0
+  map.lines(-23.5, -22.3, -44, -42.5, (type, n, lon, lat) => {
+    types[type] = true
+    for (let i = 0; i < n; i++) {
+      pts++
+      assert.ok(lon(i) > -47 && lon(i) < -39.5 && lat(i) > -26.5 && lat(i) < -19.5)
+    }
+  })
+  assert.ok(types[L_COAST] && pts > 50)
+  // interior de Goiás: nenhum litoral, mas há divisa de estado por perto
+  const inland = {}
+  map.lines(-17, -14.5, -49.5, -46.5, (type) => (inland[type] = true))
+  assert.ok(!inland[L_COAST] && inland[L_STATE])
+  // alto-mar: nada
+  let n = 0
+  map.lines(-20, -19, -32, -31, () => n++)
+  assert.equal(n, 0)
+  // cidades: só as maiores no nível 0; Brasília aparece
+  const big = map.places(-35, 6, -75, -30, 0)
+  assert.ok(big.length >= 5 && big.length < 80)
+  assert.ok(map.places(-16.5, -15, -48.5, -47, 2).some((c) => c.name === 'BRASILIA'))
 })

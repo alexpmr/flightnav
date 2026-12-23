@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.6.2. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.7.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -29,8 +29,9 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
 - **Aeródromos e VORs embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e
   os privados registrados) e os 73 VORs brasileiros da base do DECEA, com busca por código, nome
   ou município, e lista dos aeródromos mais próximos. Funciona sem celular e sem Internet.
-- **Mapa móvel** (norte verdadeiro para cima): aeródromos, rota e aeronave, com a **carta WAC**
-  do DECEA de fundo.
+- **Mapa móvel** (norte verdadeiro para cima): aeródromos, VORs, rota e aeronave sobre um
+  **mapa de fundo embutido** (litoral, fronteiras, divisas de estado, rios e cidades), que
+  funciona sem celular. A **carta WAC** do DECEA pode ser baixada pelo celular por cima dele.
 - **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
 - Rumos **magnéticos** (declinação pelo modelo WMM2025, calculada no relógio) ou verdadeiros.
 - **Registro de voo** automático: origem, destino, horário, duração, distância e velocidade máxima.
@@ -166,6 +167,7 @@ do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógi
 | Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
 | Pistas dos aeródromos públicos | Camadas `ICA:runway` e `ICA:airport` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixadas em 2026-12-23 | substituir `data/decea/pistas.json` e rodar `npm run data` |
 | VORs | Camada `ICA:vor` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixada em 2026-12-23 | substituir `data/decea/vor.geojson` (endereço em `tools/build_airports.py`) e rodar `npm run data` |
+| Mapa de fundo | [Natural Earth](https://www.naturalearthdata.com/) 1:10m (domínio público): litoral, fronteiras, divisas de estado, rios, lagos e cidades | baixar os GeoJSON em `data/naturalearth/` e rodar `python3 tools/build_basemap.py` |
 | Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |
 | METAR/TAF | `aviationweather.gov/api/data/metar` | consultado sob demanda |
 | Declinação | World Magnetic Model 2025 (NOAA/NCEI), válido até 2030 | `lib/wmm.js` |

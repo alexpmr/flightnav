@@ -6,9 +6,11 @@ import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/inter
 import { back } from '@zos/router'
 import { createWidget, widget } from '@zos/ui'
 
+import { L_STATE } from '../../lib/basemap.js'
 import { F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
+  getBasemap,
   getDb,
   getState,
   getTiles,
@@ -206,6 +208,35 @@ Page(
       c.clear({ x: 0, y: 0, w: W, h: H })
       c.drawRect({ x1: 0, y1: 0, x2: W, y2: H, color: 0x0a1622 })
 
+      // mapa de fundo embutido: litoral, fronteiras, estados e rios
+      const laMin = pxToLat(oy + H, z)
+      const laMax = pxToLat(oy, z)
+      const loMin = pxToLon(ox, z)
+      const loMax = pxToLon(ox + W, z)
+      const base = getBasemap()
+      if (base) {
+        const colors = [0x5b86b0, 0xa39a5c, 0x46586b, 0x1d4f80]
+        let last = -1
+        base.lines(laMin, laMax, loMin, loMax, (type, n, lon, lat) => {
+          const color = colors[type]
+          if (type !== last) c.setPaint({ color, line_width: type === L_STATE ? 1 : 2 })
+          last = type
+          let px = sx(lon(0))
+          let py = sy(lat(0))
+          for (let i = 1; i < n; i++) {
+            const x = sx(lon(i))
+            const y = sy(lat(i))
+            // pula pontos a menos de 3 px do anterior, menos o último do trecho
+            if (i < n - 1 && Math.abs(x - px) < 3 && Math.abs(y - py) < 3) continue
+            if ((px >= 0 || x >= 0) && (px <= W || x <= W) && (py >= 0 || y >= 0) && (py <= H || y <= H)) {
+              c.drawLine({ x1: px, y1: py, x2: x, y2: y, color })
+            }
+            px = x
+            py = y
+          }
+        })
+      }
+
       // carta WAC
       if (st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX) {
         const tiles = getTiles()
@@ -279,6 +310,15 @@ Page(
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 8 : 6, color: 0x000000 })
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 6 : 4, color: pub ? C.cyan : C.grey })
         if (pub || z >= 9) text(x + 9, y - 12, a.id, pub ? 20 : 16, C.white)
+      }
+
+      // cidades do mapa de fundo: por último, só onde sobrar espaço
+      if (base) {
+        const towns = base.places(laMin, laMax, loMin, loMax, z <= 6 ? 0 : z <= 8 ? 1 : 2)
+        for (let i = 0; i < towns.length && i < 12; i++) {
+          const t = towns[i]
+          text(sx(t.lo) - Math.round(t.name.length * 4.5), sy(t.la) + 6, t.name, 15, 0x7f8c9b)
+        }
       }
 
       // aeronave no centro, apontando para o rumo no solo

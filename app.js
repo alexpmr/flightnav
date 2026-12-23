@@ -5,6 +5,7 @@ App(
     // Compartilhado entre as páginas: base de aeródromos, rastreador GPS e rota.
     globalData: {
       db: null,
+      basemap: null,
       tracker: null,
       state: null,
       tiles: null,

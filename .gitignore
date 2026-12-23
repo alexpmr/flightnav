@@ -3,3 +3,4 @@ dist/
 .DS_Store
 tools/preview/out/
 tools/preview/.build/
+data/naturalearth/
