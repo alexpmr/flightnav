@@ -7,7 +7,7 @@ import { back } from '@zos/router'
 import { createWidget, event, prop, widget } from '@zos/ui'
 
 import { L_STATE } from '../../lib/basemap.js'
-import { F_PUBLIC, F_VOR } from '../../lib/db.js'
+import { F_FIX, F_HELI, F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
   getBasemap,
@@ -341,7 +341,9 @@ Page(
 
       // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto;
       // VORs como anel verde
-      const list = getDb().inBox(pxToLat(oy + H, z), pxToLat(oy, z), pxToLon(ox, z), pxToLon(ox + W, z), 28)
+      // helipontos e fixos só de perto (são muitos) e se ligados no menu
+      const hide = (st.heli && z >= 9 ? 0 : F_HELI) | (st.fix && z >= 9 ? 0 : F_FIX)
+      const list = getDb().inBox(laMin, laMax, loMin, loMax, 56, hide)
       // VORs por último, para o anel não ficar escondido sob um aeródromo vizinho
       list.sort((a, b) => (a.fl & F_VOR) - (b.fl & F_VOR))
       for (let i = 0; i < list.length; i++) {
@@ -356,6 +358,19 @@ Page(
           c.drawCircle({ center_x: x, center_y: y, radius: 5, color: 0x000000 })
           c.drawCircle({ center_x: x, center_y: y, radius: 2, color: C.green })
           text(x + 11, y - 12, a.id, 20, C.green)
+          continue
+        }
+        if (a.fl & F_HELI) {
+          // heliponto: quadrado âmbar
+          c.drawRect({ x1: x - 5, y1: y - 5, x2: x + 5, y2: y + 5, color: 0x000000 })
+          c.drawRect({ x1: x - 3, y1: y - 3, x2: x + 3, y2: y + 3, color: C.amber })
+          if (z >= 10) text(x + 8, y - 10, a.id, 16, C.amber)
+          continue
+        }
+        if (a.fl & F_FIX) {
+          // fixo: triângulo
+          c.drawPoly({ data_array: [{ x, y: y - 6 }, { x: x + 6, y: y + 5 }, { x: x - 6, y: y + 5 }], color: 0x9fb4c8 })
+          if (z >= 10) text(x + 8, y - 10, a.id, 16, 0x9fb4c8)
           continue
         }
         const pub = (a.fl & F_PUBLIC) !== 0

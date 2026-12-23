@@ -2,13 +2,6 @@
 
 Pedidos ainda não implementados, em ordem de chegada.
 
-## Helipontos: retirados por enquanto
-
-Entraram na versão 0.4.0 e foram retirados a pedido na 0.4.1. A implementação está no histórico
-(commit "Helipontos na base embutida"): 1.620 helipontos da lista aberta da ANAC, em âmbar na
-busca, nos mais próximos e no mapa, com opção de ocultar. Para voltar, basta reaplicar esse commit.
-Helidecks não têm coordenadas na lista da ANAC.
-
 ## Cartas WAC: adiado
 
 A pedido, a WAC fica para depois. O que existe (download pelo celular, transferência ao relógio e
@@ -20,9 +13,9 @@ descobrir se a cobertura real das folhas é menor que a declarada ou se foi o fo
 
 ## Outros pontos em aberto
 
-- NDBs e fixos: ficam de fora por enquanto, a pedido (a mesma fonte do DECEA tem as camadas
-  `ndb` e `waypoint`, se um dia entrarem).
-
+- NDBs: ficam de fora por enquanto (a mesma fonte do DECEA tem a camada `ndb`).
+- Fixos de procedimentos de terminal (4.182 na base do DECEA): ficaram de fora; só entraram os
+  fixos nomeados de rota.
 - Validar o app em um T-Rex 3 Pro real (lista no README).
 - Exportar o registro de voo para o celular.
 - Alertas de vento cruzado e visibilidade (dependem de METAR em voo).

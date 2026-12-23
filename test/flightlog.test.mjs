@@ -99,6 +99,19 @@ test('aeródromo só é atribuído se estiver perto', () => {
   assert.equal(identNear(db, -15.6, -47.92), '')
 })
 
+test('local do voo: pista perto vence heliponto; heliponto só bem de perto', () => {
+  const pista = { id: 'SBBR', la: -15.871, lo: -47.919 }
+  const heli = { id: 'DF0061', la: -15.8278, lo: -47.8261 }
+  const fake = (rwy, h) => ({ nearest: (la, lo, n, mask) => [mask === 16 ? h : rwy] })
+  // em cima de um heliponto colado à pista: ainda é a pista
+  assert.equal(identNear(fake(pista, { id: 'DF9999', la: -15.86, lo: -47.91 }), -15.86, -47.91), 'SBBR')
+  // longe da pista, em cima do heliponto
+  const longe = { id: 'SBGO', la: -16.63, lo: -49.22 }
+  assert.equal(identNear(fake(longe, heli), -15.8278, -47.8261), 'DF0061')
+  // longe da pista e a 2 NM do heliponto: nada
+  assert.equal(identNear(fake(longe, heli), -15.861, -47.8261), '')
+})
+
 test('formatação', () => {
   assert.equal(fmtDur(65 * 60000), '1h05')
   assert.equal(fmtDur(0), '0h00')

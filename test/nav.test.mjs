@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { createBasemap, L_COAST, L_STATE } from '../lib/basemap.js'
-import { createDb, F_PUBLIC, F_VOR } from '../lib/db.js'
+import { createDb, F_FIX, F_HELI, F_NOT_RUNWAY, F_PUBLIC, F_VOR } from '../lib/db.js'
 import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
 import { activate, addWpt, createTracker, directTo, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
 import { corridorTiles, keyFromFile, latToPx, lonToPx, pxToLat, pxToLon, tileBounds3857, tileFile, visibleTiles } from '../lib/tiles.js'
@@ -282,4 +282,34 @@ test('mapa de fundo: linhas e cidades recortadas pelo retângulo', () => {
   const big = map.places(-35, 6, -75, -30, 0)
   assert.ok(big.length >= 5 && big.length < 80)
   assert.ok(map.places(-16.5, -15, -48.5, -47, 2).some((c) => c.name === 'BRASILIA'))
+})
+
+test('helipontos e fixos: marcados, filtráveis e depois das pistas', () => {
+  let heli = 0
+  let fix = 0
+  for (let i = 0; i < db.count; i++) {
+    const a = db.get(i)
+    if (a.fl & F_HELI) heli++
+    if (a.fl & F_FIX) fix++
+    if (a.fl & (F_HELI | F_FIX)) assert.equal(a.fl & F_PUBLIC, 0)
+    if (a.fl & F_FIX) assert.equal(a.fl & F_HELI, 0)
+  }
+  assert.ok(heli > 1500, 'helipontos: ' + heli)
+  assert.ok(fix > 3000, 'fixos: ' + fix)
+  // centro de São Paulo: sem filtro a lista é quase toda de helipontos; filtrando, só pistas
+  assert.ok(db.nearest(-23.59, -46.68, 15).filter((a) => a.fl & F_HELI).length >= 10)
+  assert.ok(db.nearest(-23.59, -46.68, 15, 0, F_NOT_RUNWAY).every((a) => !(a.fl & F_NOT_RUNWAY)))
+  assert.ok(db.nearest(-23.59, -46.68, 15, F_HELI).every((a) => a.fl & F_HELI))
+  // no mapa as pistas vêm antes, para não serem cortadas pelo limite
+  const box = db.inBox(-23.75, -23.45, -46.85, -46.5, 500)
+  const first = box.findIndex((a) => a.fl & (F_HELI | F_FIX))
+  assert.ok(first > 0)
+  assert.ok(box.slice(first).every((a) => a.fl & (F_HELI | F_FIX)))
+  assert.ok(db.inBox(-23.75, -23.45, -46.85, -46.5, 500, F_HELI | F_FIX).every((a) => !(a.fl & (F_HELI | F_FIX))))
+  // busca: SBSP vem antes de qualquer heliponto ou fixo; um fixo é achado pelo nome
+  assert.equal(db.search('SBSP', 5)[0].id, 'SBSP')
+  const f = db.search('TOKIM', 3)[0]
+  assert.equal(f.id, 'TOKIM')
+  assert.ok(f.fl & F_FIX)
+  assert.ok(Math.abs(f.la + 21.9245) < 0.001 && Math.abs(f.lo + 44.1927) < 0.001)
 })

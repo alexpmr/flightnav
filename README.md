@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.8.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.9.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -26,9 +26,10 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   waypoint ativo, ETE, velocidade no solo, rumo para o waypoint (BRG) e radial do waypoint (R-).
 - **Rota**: destino mais quantos waypoints intermediários quiser. Tocar num waypoint faz
   Direct-to a partir da posição atual. Ao passar por um waypoint o app segue para o próximo.
-- **Aeródromos e VORs embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e
-  os privados registrados) e os 73 VORs brasileiros da base do DECEA, com busca por código, nome
-  ou município, e lista dos aeródromos mais próximos. Funciona sem celular e sem Internet.
+- **Base embutida**: 4.462 aeródromos e 1.620 helipontos das listas abertas da ANAC (496
+  aeródromos públicos e os privados registrados), mais os 73 VORs e 3.746 fixos de rota da base
+  do DECEA. Busca por código, nome ou município, e lista dos mais próximos. Funciona sem celular
+  e sem Internet.
 - **Mapa móvel** (norte verdadeiro para cima): aeródromos, VORs, rota e aeronave sobre um
   **mapa de fundo embutido** (litoral, fronteiras, divisas de estado, rios e cidades), que
   funciona sem celular. A **carta WAC** do DECEA pode ser baixada pelo celular por cima dele.
@@ -38,7 +39,18 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
 - **Alertas configuráveis**, com vibração e faixa na tela: troca de tanque, aproximação do
   waypoint, fora da rota e GPS perdido.
 
-Helipontos e helidecks não entram nesta versão.
+Helidecks (plataformas e embarcações) não entram: a lista da ANAC não traz coordenadas.
+
+### Helipontos e fixos
+
+Helipontos aparecem em âmbar: com um `H` na busca e nos mais próximos, e como quadrado no mapa.
+Fixos de rota (os nomeados, de cinco letras, como `TOKIM`) aparecem na busca como `FIXO` e no
+mapa como triângulos. Os dois só são desenhados no mapa a partir do zoom 9, porque são muitos, e
+o código só aparece no zoom mais próximo. No menu da Rota, **Helipontos: MOSTRAR / OCULTAR** tira
+os helipontos do mapa e dos mais próximos (a lista de emergência só traz pistas); **Fixos no mapa** tira os fixos
+do mapa. A busca por código ou nome sempre encontra os dois. Fixos de procedimentos de terminal
+(como `CY006`) ficaram de fora. No registro de voo, uma pista a até 3 NM tem preferência; sem
+pista por perto, vale um heliponto a até 1 NM.
 
 ### Emergência
 
@@ -167,6 +179,8 @@ do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógi
 |---|---|---|
 | Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
 | Pistas dos aeródromos públicos | Camadas `ICA:runway` e `ICA:airport` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixadas em 2026-12-23 | substituir `data/decea/pistas.json` e rodar `npm run data` |
+| Helipontos | `Helipontos.csv` dos [dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), lista de 2026-12-22 | substituir o CSV em `data/anac/` e rodar `npm run data` |
+| Fixos | Camada `ICA:waypoint` do GeoAISWEB do DECEA (só os fixos nomeados de rota), baixada em 2026-12-23 | substituir `data/decea/fixos.json` e rodar `npm run data` |
 | VORs | Camada `ICA:vor` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixada em 2026-12-23 | substituir `data/decea/vor.geojson` (endereço em `tools/build_airports.py`) e rodar `npm run data` |
 | Mapa de fundo | [Natural Earth](https://www.naturalearthdata.com/) 1:10m (domínio público): litoral, fronteiras, divisas de estado, rios, lagos e cidades | baixar os GeoJSON em `data/naturalearth/` e rodar `python3 tools/build_basemap.py` |
 | Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |

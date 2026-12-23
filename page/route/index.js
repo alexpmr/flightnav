@@ -72,7 +72,7 @@ Page({
     })
 
     const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
-    item('+ Adicionar aeródromo', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
+    item('+ Adicionar ponto', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
     item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
     item('EMERGÊNCIA: ir ao mais próximo', () => push({ url: 'page/search/index', params: 'emerg' }), { color: C.red })
     item('Mapa', () => push({ url: 'page/map/index' }))
@@ -91,6 +91,16 @@ Page({
     }
     item('Rumos: ' + (st.mag ? 'MAGNÉTICOS' : 'VERDADEIROS'), () => {
       st.mag = !st.mag
+      saveState()
+      this.render()
+    })
+    item('Helipontos: ' + (st.heli ? 'MOSTRAR' : 'OCULTAR'), () => {
+      st.heli = !st.heli
+      saveState()
+      this.render()
+    })
+    item('Fixos no mapa: ' + (st.fix ? 'MOSTRAR' : 'OCULTAR'), () => {
+      st.fix = !st.fix
       saveState()
       this.render()
     })

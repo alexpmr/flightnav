@@ -83,6 +83,9 @@ const scenes = [
   { name: 'mapa-wac-rio', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: true }, ticks: 4 },
   // dedo arrastado para a esquerda e para cima: o mapa mostra o que está a leste e ao sul
   { name: 'mapa-arrastado', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4, drag: [300, 300, 120, 200] },
+  // São Paulo: helipontos e fixos de perto
+  { name: 'mapa-sp', page: 'map', sim: { la: -23.59, lo: -46.68, gs: 90, trk: 40, gps: true, compass: 60 }, state: { route: [], act: 0, from: null, mag: true, zoom: 10, wac: false }, ticks: 4 },
+  { name: 'busca-fixo', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'TOK' },
   { name: 'mapa-fundo-longe', page: 'map', sim: { la: -15.8, lo: -47.9, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 6, wac: false }, ticks: 4 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },

@@ -4,7 +4,7 @@
 import { back } from '@zos/router'
 import { createKeyboard, createWidget, deleteKeyboard, inputType, widget } from '@zos/ui'
 
-import { F_PAVED, F_PUBLIC, F_VOR } from '../../lib/db.js'
+import { F_ELEVATED, F_FIX, F_HELI, F_PAVED, F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { addWpt, directTo } from '../../lib/nav.js'
 import { getDb, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
@@ -52,8 +52,10 @@ Page({
     const pos = this.pos()
     if (this.mode === 'near') {
       if (!pos) return null
-      // só locais de pouso: VORs ficam de fora desta lista
-      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0, F_VOR)
+      // só locais de pouso: VORs e fixos ficam de fora; helipontos conforme a opção do menu
+      // (na emergência só pistas, que servem a avião e a helicóptero)
+      const noHeli = this.emerg || !getState().heli
+      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0, F_VOR | F_FIX | (noHeli ? F_HELI : 0))
     }
     return db.search(this.query, MAX)
   },
@@ -107,18 +109,21 @@ Page({
         }
         const pub = (a.fl & F_PUBLIC) !== 0
         const vor = (a.fl & F_VOR) !== 0
+        const heli = (a.fl & F_HELI) !== 0
+        const fix = (a.fl & F_FIX) !== 0
         p.add(
-          button(x, top, w, 56, (vor ? 'VOR ' : '') + a.id + '  ' + info, () => {
+          button(x, top, w, 56, (vor ? 'VOR ' : heli ? 'H ' : fix ? 'FIXO ' : '') + a.id + '  ' + info, () => {
             const st = getState()
             if (this.emerg) directTo(st, a, this.pos())
             else addWpt(st, a, this.pos())
             saveState()
             back()
-          }, { size: 24, color: vor ? C.green : pub ? C.cyan : C.white })
+          }, { size: 24, color: vor ? C.green : heli ? C.amber : fix ? C.grey : pub ? C.cyan : C.white })
         )
         // na emergência importa a pista: comprimento e piso
         const rwy = this.emerg && a.len ? a.len + 'm ' + (a.fl & F_PAVED ? 'PAV' : 'NAO PAV') + ' - ' : ''
-        const sub = rwy + (vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name)
+        const kind = heli ? (a.fl & F_ELEVATED ? 'ELEVADO - ' : 'HELIPONTO - ') : ''
+        const sub = fix ? 'Fixo de rota' : rwy + kind + (vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name)
         p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
       })
     }
