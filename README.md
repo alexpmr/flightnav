@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.4.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.5.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -26,9 +26,9 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   waypoint ativo, ETE, velocidade no solo, rumo para o waypoint (BRG) e radial do waypoint (R-).
 - **Rota**: destino mais quantos waypoints intermediários quiser. Tocar num waypoint faz
   Direct-to a partir da posição atual. Ao passar por um waypoint o app segue para o próximo.
-- **Aeródromos embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e os
-  privados registrados), com busca por código OACI/CIAD, nome ou município, e lista dos mais
-  próximos. Funciona sem celular e sem Internet.
+- **Aeródromos e VORs embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e
+  os privados registrados) e os 73 VORs brasileiros da base do DECEA, com busca por código, nome
+  ou município, e lista dos aeródromos mais próximos. Funciona sem celular e sem Internet.
 - **Mapa móvel** (norte verdadeiro para cima): aeródromos, rota e aeronave, com a **carta WAC**
   do DECEA de fundo.
 - **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
@@ -38,6 +38,15 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   waypoint, fora da rota e GPS perdido.
 
 Helipontos e helidecks não entram nesta versão.
+
+### VORs
+
+Digite o identificador de três letras (ex.: `CGO`) ou o nome na busca: o VOR aparece em verde,
+com a frequência, e entra na rota ou no Direct-to como qualquer waypoint. Com um VOR ativo, o
+`R-` do HSI é o radial do VOR em que a aeronave está, calculado pela posição GPS e pela
+declinação que o DECEA registra para a estação. O relógio **não recebe o sinal do VOR**; é uma
+referência por GPS, não substitui o receptor da aeronave. No mapa, VORs são anéis verdes. A
+lista de mais próximos e o registro de voo só consideram aeródromos.
 
 ## Como usar
 
@@ -145,6 +154,7 @@ do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógi
 | Dado | Fonte | Como atualizar |
 |---|---|---|
 | Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
+| VORs | Camada `ICA:vor` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixada em 2026-12-23 | substituir `data/decea/vor.geojson` (endereço em `tools/build_airports.py`) e rodar `npm run data` |
 | Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |
 | METAR/TAF | `aviationweather.gov/api/data/metar` | consultado sob demanda |
 | Declinação | World Magnetic Model 2025 (NOAA/NCEI), válido até 2030 | `lib/wmm.js` |

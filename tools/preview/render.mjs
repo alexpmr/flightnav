@@ -61,6 +61,10 @@ const scenes = [
       { t0: Date.UTC(2026, 11, 19, 17, 40), t1: Date.UTC(2026, 11, 19, 19, 31), from: 'SBBR', to: 'SBUL', dist: 189.7, max: 144 },
       { t0: Date.UTC(2026, 11, 12, 11, 10), t1: Date.UTC(2026, 11, 12, 11, 52), from: 'SWUZ', to: '', dist: 61.0, max: 121 },
     ] },
+  { name: 'busca-vor', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'GNV' },
+  // voando para o VOR de Goiânia: radial pela declinação publicada da estação
+  { name: 'hsi-vor', page: 'hsi', sim: flying, ticks: 6,
+    state: { ...route, route: [{ id: 'GNV', la: -16.641086, lo: -49.211242, nm: 'GOIANIA', dv: -22 }, SBUL] } },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },

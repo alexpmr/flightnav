@@ -3,7 +3,7 @@
 import { back } from '@zos/router'
 import { createKeyboard, createWidget, deleteKeyboard, inputType, widget } from '@zos/ui'
 
-import { F_PUBLIC } from '../../lib/db.js'
+import { F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { addWpt } from '../../lib/nav.js'
 import { getDb, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
@@ -50,7 +50,8 @@ Page({
     const pos = this.pos()
     if (this.mode === 'near') {
       if (!pos) return null
-      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0)
+      // só locais de pouso: VORs ficam de fora desta lista
+      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0, F_VOR)
     }
     return db.search(this.query, MAX)
   },
@@ -98,18 +99,19 @@ Page({
         if (pos) {
           const d = distNm(pos.la, pos.lo, a.la, a.lo)
           const b = refBearing(bearing(pos.la, pos.lo, a.la, a.lo), pos.la, pos.lo)
-          info = fmtDeg(b) + ' ' + fmtDist(d) + ' ' + a.uf
+          info = (fmtDeg(b) + ' ' + fmtDist(d) + ' ' + a.uf).trim()
         }
         const pub = (a.fl & F_PUBLIC) !== 0
+        const vor = (a.fl & F_VOR) !== 0
         p.add(
-          button(x, top, w, 56, a.id + '  ' + info, () => {
+          button(x, top, w, 56, (vor ? 'VOR ' : '') + a.id + '  ' + info, () => {
             const st = getState()
             addWpt(st, a, this.pos())
             saveState()
             back()
-          }, { size: 24, color: pub ? C.cyan : C.white })
+          }, { size: 24, color: vor ? C.green : pub ? C.cyan : C.white })
         )
-        const sub = (pub ? a.city + ' - ' : '') + a.name
+        const sub = vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name
         p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
       })
     }

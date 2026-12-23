@@ -206,7 +206,9 @@ Page({
     setText(this.xte, fmtDist(Math.abs(sol.xte)).replace('NM', sol.xte > 0.05 ? 'NM D' : sol.xte < -0.05 ? 'NM E' : 'NM'))
     setText(this.ete, fmtEte(sol.ete))
     // radial do waypoint em que a aeronave está, na declinação do próprio waypoint
-    const radial = st.mag ? sol.radial - declAt(sol.wpt.la, sol.wpt.lo) : sol.radial
+    // (num VOR vale a declinação que o DECEA registra para a estação)
+    const wdecl = sol.wpt.dv != null ? sol.wpt.dv : declAt(sol.wpt.la, sol.wpt.lo)
+    const radial = st.mag ? sol.radial - wdecl : sol.radial
     setText(this.rad, 'BRG ' + fmtDeg(ref(sol.brg)) + '  R-' + fmtDeg(radial).replace('°', ''))
   },
 })

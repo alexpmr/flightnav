@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { createDb, F_PUBLIC } from '../lib/db.js'
+import { createDb, F_PUBLIC, F_VOR } from '../lib/db.js'
 import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
 import { activate, addWpt, createTracker, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
 import { corridorTiles, keyFromFile, latToPx, lonToPx, pxToLat, pxToLon, tileBounds3857, tileFile, visibleTiles } from '../lib/tiles.js'
@@ -169,4 +169,38 @@ test('WMS: escolhe as cartas WAC que cobrem o tile', () => {
   // meio do Atlântico: sem carta
   const sea = visibleTiles(-20, -10, 9, 10, 10)[0]
   assert.equal(wacUrl(sea.z, sea.x, sea.y), null)
+})
+
+test('VORs: frequência, declinação da estação, busca e filtros', () => {
+  const vors = []
+  for (let i = 0; i < db.count; i++) if (db.get(i).fl & F_VOR) vors.push(db.get(i))
+  assert.ok(vors.length >= 60 && vors.length <= 90, 'VORs na base: ' + vors.length)
+  for (const v of vors) {
+    assert.equal(v.id.length, 3)
+    assert.ok(v.freq >= 108 && v.freq <= 118, v.id + ' ' + v.freq)
+    assert.ok(v.dv <= -5 && v.dv >= -26, v.id + ' declinação ' + v.dv)
+  }
+  const cgo = db.get(db.findIdent('CGO'))
+  assert.equal(cgo.freq, 116.9)
+  assert.equal(cgo.name, 'CONGONHAS')
+  // fica ao lado do aeroporto de Congonhas
+  assert.ok(distNm(cgo.la, cgo.lo, SBSP.la, SBSP.lo) < 2)
+  // declinação publicada da estação bate com o modelo dentro de poucos graus
+  assert.ok(Math.abs(cgo.dv - declination(cgo.la, cgo.lo, 0, 2026.97)) < 3)
+  assert.equal(db.search('CGO', 5)[0].id, 'CGO')
+  // nunca aparecem como local de pouso
+  assert.ok(db.nearest(cgo.la, cgo.lo, 10, 0, F_VOR).every((a) => !(a.fl & F_VOR)))
+  assert.equal(db.nearest(cgo.la, cgo.lo, 1)[0].id, 'CGO')
+  assert.ok(db.nearest(cgo.la, cgo.lo, 5, F_PUBLIC).every((a) => !(a.fl & F_VOR)))
+  // no mapa entram junto com os públicos, antes dos privados
+  const box = db.inBox(cgo.la - 0.3, cgo.la + 0.3, cgo.lo - 0.3, cgo.lo + 0.3, 5)
+  assert.ok(box.some((a) => a.id === 'CGO'))
+})
+
+test('VOR na rota leva a declinação da estação', () => {
+  const st = emptyRoute()
+  addWpt(st, db.get(db.findIdent('CGO')), { la: -23, lo: -46 })
+  addWpt(st, SBSP, null)
+  assert.equal(typeof st.route[0].dv, 'number')
+  assert.equal(st.route[1].dv, undefined)
 })

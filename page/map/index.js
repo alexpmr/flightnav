@@ -6,7 +6,7 @@ import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/inter
 import { back } from '@zos/router'
 import { createWidget, widget } from '@zos/ui'
 
-import { F_PUBLIC } from '../../lib/db.js'
+import { F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
   getDb,
@@ -256,13 +256,25 @@ Page(
         }
       }
 
-      // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto
+      // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto;
+      // VORs como anel verde
       const list = getDb().inBox(pxToLat(oy + H, z), pxToLat(oy, z), pxToLon(ox, z), pxToLon(ox + W, z), 28)
+      // VORs por último, para o anel não ficar escondido sob um aeródromo vizinho
+      list.sort((a, b) => (a.fl & F_VOR) - (b.fl & F_VOR))
       for (let i = 0; i < list.length; i++) {
         const a = list[i]
         if (inRoute[a.id]) continue
         const x = sx(a.lo)
         const y = sy(a.la)
+        if (a.fl & F_VOR) {
+          // VOR: anel verde com ponto no centro
+          c.drawCircle({ center_x: x, center_y: y, radius: 10, color: 0x000000 })
+          c.drawCircle({ center_x: x, center_y: y, radius: 8, color: C.green })
+          c.drawCircle({ center_x: x, center_y: y, radius: 5, color: 0x000000 })
+          c.drawCircle({ center_x: x, center_y: y, radius: 2, color: C.green })
+          text(x + 11, y - 12, a.id, 20, C.green)
+          continue
+        }
         const pub = (a.fl & F_PUBLIC) !== 0
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 8 : 6, color: 0x000000 })
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 6 : 4, color: pub ? C.cyan : C.grey })

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Gera assets/common.r/raw/apt.bin a partir das listas abertas da ANAC.
+"""Gera assets/common.r/raw/apt.bin a partir das listas abertas da ANAC e dos VORs do DECEA.
 
 Entrada (data/anac/, ISO-8859-1, separador ';'):
   AerodromosPublicos.csv, AerodromosPrivados.csv
   https://sistemas.anac.gov.br/dadosabertos/Aerodromos/
+Entrada (data/decea/vor.geojson): camada ICA:vor do GeoServer do GeoAISWEB
+  https://geoaisweb.decea.mil.br/geoserver/ICA/ows?service=WFS&version=1.0.0
+    &request=GetFeature&typeName=ICA:vor&outputFormat=application/json
 
 Formato do arquivo (little-endian):
   cabeçalho 16 bytes: 'FNAV', u16 versão, u16 quantidade, 8 bytes data 'YYYYMMDD'
@@ -12,14 +15,17 @@ Formato do arquivo (little-endian):
     6  i32      latitude  em graus * 1e6
     10 i32      longitude em graus * 1e6
     14 i16      elevação em pés
-    16 u8       flags: bit0 público, bit1 pavimentada, bit2 opera à noite
+    16 u8       flags: bit0 público, bit1 pavimentada, bit2 opera à noite, bit3 VOR
     17 u8       cabeceira principal (01..36), 0 se desconhecida
+                VOR: declinação da estação em graus + 128 (0 = desconhecida)
     18 u16      comprimento da pista principal em metros
+                VOR: frequência em MHz * 100
     20 char[2]  UF
     22 char[24] nome ASCII maiúsculo, preenchido com espaços
-    46 char[18] município ASCII maiúsculo
+    46 char[18] município ASCII maiúsculo (VOR: tipo, 'VOR' ou 'DVOR')
 """
 import csv
+import json
 import struct
 import sys
 import unicodedata
@@ -27,6 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "anac"
+VOR_SRC = ROOT / "data" / "decea" / "vor.geojson"
 OUT = ROOT / "assets" / "common.r" / "raw" / "apt.bin"
 REC = 64
 
@@ -106,6 +113,24 @@ def main():
                 flags, rwy, length, uf, ascii_up(r.get("Nome"))[:24],
                 ascii_up(col(r, "MUNICIPIO"))[:18],
             )
+    # VORs: só os brasileiros (a camada traz alguns de países vizinhos)
+    vors = 0
+    for feat in json.loads(VOR_SRC.read_text(encoding="utf-8"))["features"]:
+        p = feat["properties"]
+        ident = ascii_up(p.get("ident"))
+        lat, lon = p.get("latitude"), p.get("longitude")
+        if not ident or lat is None or lon is None or p.get("icaocode") not in (None, "SB"):
+            continue
+        if not (-35 < lat < 7 and -75 < lon < -28) or ident in recs:
+            continue
+        decl = p.get("magvariati")
+        recs[ident[:6]] = (
+            ident[:6], round(lat * 1e6), round(lon * 1e6),
+            round((p.get("elevation") or 0) * 3.28084),
+            8, 0 if decl is None else round(decl) + 128, round(p["frequency"] * 100),
+            "", ascii_up(p.get("txtname"))[:24], ascii_up(p.get("vortype"))[:18],
+        )
+        vors += 1
     items = [recs[k] for k in sorted(recs)]
     buf = bytearray(struct.pack("<4sHH8s", b"FNAV", 1, len(items), max(stamps).encode()[:8]))
     for ident, lat, lon, elev, flags, rwy, length, uf, name, city in items:
@@ -117,7 +142,10 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(buf)
     pub = sum(1 for i in items if i[4] & 1)
-    print(f"{OUT.relative_to(ROOT)}: {len(items)} aeródromos ({pub} públicos), {len(buf)} bytes, base {max(stamps)}")
+    print(
+        f"{OUT.relative_to(ROOT)}: {len(items) - vors} aeródromos ({pub} públicos) e {vors} VORs, "
+        f"{len(buf)} bytes, base {max(stamps)}"
+    )
 
 
 if __name__ == "__main__":

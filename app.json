@@ -5,12 +5,12 @@
     "appName": "Flight Nav",
     "appType": "app",
     "version": {
-      "code": 5,
-      "name": "0.4.1"
+      "code": 6,
+      "name": "0.5.0"
     },
     "icon": "icon.png",
     "vender": "PT2VHF",
-    "description": "Navegação aeronáutica entre aeródromos do Brasil: HSI, rota, mapa WAC e METAR/TAF"
+    "description": "Navegação aeronáutica entre aeródromos e VORs do Brasil: HSI, rota, mapa, alertas, registro de voo e METAR/TAF"
   },
   "permissions": [
     "data:os.device.info",
