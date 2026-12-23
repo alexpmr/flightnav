@@ -1,18 +1,37 @@
 // Rota: lista de waypoints, Direct-to, e atalhos para busca, mapa e meteorologia.
 
+import { BasePage } from '@zeppos/zml/base-page'
 import { back, push } from '@zos/router'
 import { createWidget, widget } from '@zos/ui'
 
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { activate, clearRoute, removeWpt, reverseRoute } from '../../lib/nav.js'
-import { clearTiles, getState, getTracker, refBearing, saveState, screen, unwinding } from '../../lib/platform.js'
+import { clearTiles, getState, getTracker, refBearing, saveState, screen, syncPhone, unwinding } from '../../lib/platform.js'
 import { button, C, createPool, label } from '../../lib/ui.js'
 
-Page({
+Page(
+  BasePage({
   build() {
     this.pool = createPool()
     if (unwinding()) return
     this.render()
+    this.sync(false)
+  },
+
+  // Planos e ajustes feitos no celular (app Zepp): busca em silêncio ao abrir.
+  sync(force) {
+    syncPhone(this, force).then((r) => {
+      if (r && r.changed && !this.gone) this.render()
+    })
+  },
+
+  // o celular avisa quando algo foi editado lá
+  onCall(data) {
+    if (data && data.method === 'sync.poke') this.sync(true)
+  },
+
+  onDestroy() {
+    this.gone = true
   },
 
   // A busca volta para cá com back(); a lista precisa refletir o waypoint novo.
@@ -127,4 +146,5 @@ Page({
     // folga no fim para a última linha subir acima da curva da tela
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))
   },
-})
+  })
+)

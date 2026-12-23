@@ -2,6 +2,7 @@
 
 import { BaseSideService, convertLib } from '@zeppos/zml/base-side'
 
+import { parseDoc, reconcile } from '../lib/sync.js'
 import { tileFile, tileKey } from '../lib/tiles.js'
 import { wacUrl, wxUrl } from '../lib/wms.js'
 
@@ -32,11 +33,50 @@ AppSideService(
       } else if (req.method === 'tiles.cancel') {
         while (queue.length) delete queued[tileKey.apply(null, queue.pop())]
         res(null, { queued: 0 })
+      } else if (req.method === 'sync') {
+        res(null, this.sync(params))
+      } else if (req.method === 'sync.report') {
+        this.status({ missing: params.missing || [] })
+        res(null, { ok: true })
       } else if (req.method === 'wx') {
         this.weather(params.ids || [], res)
       } else {
         res(null, { error: 'método desconhecido' })
       }
+    },
+
+    /**
+     * Planos e configurações: compara o que o relógio mandou com o que está
+     * guardado na tela de configurações; vale o mais novo (ver lib/sync.js).
+     */
+    sync(params) {
+      const out = {}
+      ;['plans', 'cfg'].forEach((key) => {
+        const phone = parseDoc(this.settings.getItem(key), { ts: 0 })
+        const r = reconcile(phone, params[key])
+        if (r.store) this.settings.setItem(key, JSON.stringify(r.store))
+        if (r.reply) out[key] = r.reply
+        // os planos do relógio só têm códigos válidos: some o aviso antigo
+        if (r.store && key === 'plans') this.status({ missing: [] })
+      })
+      this.status({})
+      return out
+    },
+
+    status(change) {
+      const cur = parseDoc(this.settings.getItem('status'), { ts: 0, missing: [] })
+      cur.ts = Date.now()
+      if (change.missing) cur.missing = change.missing
+      this.settings.setItem('status', JSON.stringify(cur))
+    },
+
+    /** O piloto editou algo no celular: avisa o relógio, se o app estiver aberto. */
+    onSettingsChange(e) {
+      const key = e && e.key
+      if (key !== 'plans' && key !== 'cfg') return
+      try {
+        this.call({ method: 'sync.poke' })
+      } catch (err) {}
     },
 
     /** Um tile por vez: baixa, converte para o formato do relógio e transfere. */

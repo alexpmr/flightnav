@@ -1,18 +1,44 @@
 // Planos de voo guardados: lista, criar a partir da rota atual ou do zero.
 
+import { BasePage } from '@zeppos/zml/base-page'
 import { push } from '@zos/router'
 import { createWidget, widget } from '@zos/ui'
 
 import { fmtDist } from '../../lib/geo.js'
 import { createPlan, MAX_PLANS, planDist } from '../../lib/plans.js'
-import { getPlans, getState, savePlans, screen, unwinding } from '../../lib/platform.js'
+import { getPlans, getState, savePlans, screen, syncPhone, unwinding } from '../../lib/platform.js'
 import { button, C, createPool, label } from '../../lib/ui.js'
 
-Page({
+Page(
+  BasePage({
   build() {
     this.pool = createPool()
     if (unwinding()) return
     this.render()
+    this.sync(false)
+  },
+
+  // Troca os planos com o celular (app Zepp); vale o lado editado por último.
+  sync(force) {
+    if (force) {
+      this.note = 'Sincronizando...'
+      this.render()
+    }
+    syncPhone(this, force).then((r) => {
+      if (this.gone || !r || r.skipped) return
+      if (!r.ok) this.note = force ? 'Celular fora de alcance.' : ''
+      else if (r.missing && r.missing.length) this.note = 'Não achei: ' + r.missing.slice(0, 4).join(' ')
+      else this.note = force || r.changed ? 'Sincronizado com o celular.' : ''
+      if (force || r.changed || this.note) this.render()
+    })
+  },
+
+  onCall(data) {
+    if (data && data.method === 'sync.poke') this.sync(true)
+  },
+
+  onDestroy() {
+    this.gone = true
   },
 
   // volta para cá depois de editar ou apagar um plano
@@ -71,6 +97,9 @@ Page({
         this.open(i)
       }, { color: C.green })
     }
+    item('Sincronizar com o celular', () => this.sync(true))
+    if (this.note) p.add(label(W / 2, row(50) + 25, w, 50, 19, C.amber, this.note))
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))
   },
-})
+  })
+)

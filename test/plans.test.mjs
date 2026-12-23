@@ -95,3 +95,45 @@ test('abrir plano: do início ou de onde estou; o plano guardado não é alterad
   st.route.pop()
   assert.equal(ids(p), 'AAAA BBB CHARL DDDD')
 })
+
+// ---- sincronização com o celular (lib/sync.js)
+import { applyCfg, cfgOf, cleanCfg, exportPlans, importPlans, parseDoc, parsePoints, reconcile } from '../lib/sync.js'
+
+test('celular: pontos digitados viram códigos; planos vão e voltam', () => {
+  assert.deepEqual(parsePoints(' sbbr, bsi-SBUL\n charl '), ['SBBR', 'BSI', 'SBUL', 'CHARL'])
+  assert.deepEqual(parsePoints(''), [])
+  const base = { AAAA: A, BBB: B, CHARL: Cc, DDDD: D }
+  const find = (id) => base[id] || null
+  const plans = []
+  createPlan(plans, [A, B, D])
+  createPlan(plans, [Cc])
+  renamePlan(plans[1], 'treino')
+  const list = exportPlans(plans)
+  assert.deepEqual(list, [{ name: '', pts: 'AAAA BBB DDDD' }, { name: 'TREINO', pts: 'CHARL' }])
+  const back = importPlans(list, find)
+  assert.deepEqual(back.missing, [])
+  assert.deepEqual(back.plans, plans)
+  // código desconhecido fica de fora e é avisado, uma vez só
+  const bad = importPlans([{ name: '', pts: 'AAAA XXXX DDDD XXXX' }, { name: '', pts: '' }], find)
+  assert.deepEqual(bad.missing, ['XXXX'])
+  assert.equal(bad.plans[0].name, 'AAAA-DDDD')
+  assert.equal(bad.plans[0].pts.length, 2)
+  assert.equal(bad.plans[1].name, 'PLANO NOVO')
+  assert.deepEqual(importPlans(null, find), { plans: [], missing: [] })
+})
+
+test('celular: vale o lado editado por último; configurações são validadas', () => {
+  const phone = { ts: 200, list: [] }
+  assert.deepEqual(reconcile(phone, { ts: 300, list: [1] }), { store: { ts: 300, list: [1] } })
+  assert.deepEqual(reconcile(phone, { ts: 100, list: [1] }), { reply: phone })
+  assert.deepEqual(reconcile(phone, { ts: 200, list: [1] }), {})
+  assert.deepEqual(reconcile({ ts: 0 }, { ts: 1, list: [] }), { store: { ts: 1, list: [] } }) // primeira vez
+  assert.deepEqual(parseDoc('lixo', { ts: 0 }), { ts: 0 })
+  assert.deepEqual(parseDoc('{"ts":5,"list":[]}', null), { ts: 5, list: [] })
+
+  const st = { al: { fuel: 30, wpt: 2, xte: 0, gps: false }, mag: false, heli: true, fix: true, wac: false }
+  assert.deepEqual(cfgOf(st), { fuel: 30, wpt: 2, xte: 0, gps: false, mag: false, heli: true, fix: true, wac: false })
+  assert.deepEqual(cleanCfg({ fuel: '45', wpt: 7, xte: 'x', gps: 0 }), { fuel: 45, wpt: 5, xte: 0, gps: false, mag: true, heli: true, fix: true, wac: true })
+  applyCfg(st, { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, wac: true })
+  assert.deepEqual(cfgOf(st), { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, wac: true })
+})

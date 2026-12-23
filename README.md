@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.11.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.12.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -64,6 +64,21 @@ até 40 pontos (aeródromos, helipontos, VORs e fixos).
   (acha a perna mais próxima da posição atual e segue para o fim dela). Abrir
   substitui a rota em uso e volta ao HSI; o plano guardado não é alterado.
 - **Apagar**: dois toques, para não apagar sem querer.
+
+## Programar pelo celular
+
+No app Zepp, na página do Flight Nav, **Configurações** abre uma tela para:
+
+- **Planos de voo**: nome e pontos de cada plano, digitando os códigos na ordem
+  (`SBBR BSI SBUL`), com inverter, apagar e novo plano.
+- **Alertas e mapa**: troca de tanque, waypoint, fora da rota, GPS perdido, rumos
+  magnéticos, helipontos, fixos e cartas WAC.
+
+A troca com o relógio acontece por Bluetooth quando se abre **Rota** ou **Rota >
+Planos de voo** no relógio (há também o botão "Sincronizar com o celular"). Vale o
+lado editado por último, para os planos como um todo e para as configurações como
+um todo. O celular guarda só os códigos; o relógio procura cada um na base embutida
+e avisa, nos dois lados, os que não encontrou.
 
 ## Sobre
 
