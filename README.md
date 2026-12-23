@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.12.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.12.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -168,7 +168,7 @@ do serviço público do DECEA (GeoAISWEB) **pelo celular** e transferidas ao rel
    e os aeródromos e a rota continuam aparecendo.
 
 Com o celular conectado, o mapa também busca sozinho os pedaços que faltam na área visível
-(zooms 7 a 10). **Rota → Apagar cartas baixadas** zera o índice de cartas.
+(zooms 7 a 12; o mapa vai até o zoom 14, só com o fundo vetorial). **Rota → Apagar cartas baixadas** zera o índice de cartas.
 
 ## Compilar e instalar
 

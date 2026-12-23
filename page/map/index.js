@@ -39,12 +39,12 @@ import {
 import { button, C, label, setText } from '../../lib/ui.js'
 
 const Z_MIN = 6
-const Z_MAX = 11
+const Z_MAX = 14 // cerca de 2,5 NM de lado a lado na tela
 const WAC_Z_MIN = 7
-const WAC_Z_MAX = 10
+const WAC_Z_MAX = 12 // além disso a carta 1:1.000.000 só fica borrada
 const PENDING_MS = 120000
 const DEFAULT_POS = { la: -15.8711, lo: -47.9186 } // SBBR, até haver posição ou rota
-const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200]
+const SCALE_STEPS = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200]
 
 Page(
   BasePage({

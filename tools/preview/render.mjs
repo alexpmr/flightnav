@@ -93,6 +93,7 @@ const scenes = [
     state: { ...route, route: [{ id: 'GNV', la: -16.641086, lo: -49.211242, nm: 'GOIANIA', dv: -22 }, SBUL] } },
   // litoral: Rio de Janeiro, zoom afastado e aproximado
   { name: 'mapa-fundo', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4 },
+  { name: 'mapa-zoom-max', page: 'map', sim: { la: -15.86, lo: -47.93, gs: 90, trk: 110, gps: true, compass: 110 }, state: { route: [{ id: 'SBBR', la: -15.8711, lo: -47.9186 }], act: 0, from: null, mag: true, zoom: 14, wac: false }, ticks: 4 },
   { name: 'mapa-fundo-perto', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: false }, ticks: 4 },
   { name: 'mapa-wac-rio', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: true }, ticks: 4 },
   // dedo arrastado para a esquerda e para cima: o mapa mostra o que está a leste e ao sul
