@@ -4,7 +4,7 @@ import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/inter
 import { push } from '@zos/router'
 import { createWidget, event, prop, widget } from '@zos/ui'
 
-import { angDiff, fmtDeg, fmtDist, fmtEte } from '../../lib/geo.js'
+import { angDiff, fmtDeg, fmtDist, fmtEte, norm360 } from '../../lib/geo.js'
 import { activate, hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
   declAt,
@@ -22,6 +22,8 @@ import { C, label, setText } from '../../lib/ui.js'
 
 const PX_PER_NM = 50 // um ponto do CDI = 1 NM
 const CDI_MAX = 120
+const FRAME_MS = 100 // a rosa e as agulhas giram a 10 Hz; os números seguem a 1 Hz
+const EASE = 0.4 // fração do caminho até o alvo percorrida a cada quadro
 
 Page({
   onInit() {
@@ -114,10 +116,12 @@ Page({
 
     this.tick()
     this.timer = setInterval(() => this.tick(), 1000)
+    this.frameTimer = setInterval(() => this.frame(), FRAME_MS)
   },
 
   onDestroy() {
     if (this.timer) clearInterval(this.timer)
+    if (this.frameTimer) clearInterval(this.frameTimer)
     if (this.sensors) this.sensors.stop()
   },
 
@@ -140,6 +144,53 @@ Page({
     })
   },
 
+  /** Proa de referência (MAG ou verdadeira) a mostrar agora, e de onde ela vem. */
+  heading() {
+    const tr = getTracker()
+    const ref = (t) => (tr.la != null ? refBearing(t, tr.la, tr.lo) : t)
+    if (this.useTrack) return { hdg: ref(tr.trk), mode: 'TRK' }
+    const mag = this.sensors.compass()
+    if (mag != null) return { hdg: tr.la != null ? ref(mag + declAt(tr.la, tr.lo)) : mag, mode: 'HDG' }
+    if (tr.trk != null) return { hdg: ref(tr.trk), mode: 'TRK' }
+    return { hdg: null, mode: '' }
+  },
+
+  /**
+   * Quadro rápido: gira a rosa e as agulhas suavemente até a proa atual. A bússola
+   * é lida a cada quadro; a navegação (rumo desejado, desvio) vem do último tick().
+   */
+  frame() {
+    const h = this.heading()
+    const target = h.hdg == null ? 0 : h.hdg
+    if (this.cur == null) this.cur = target
+    else this.cur = norm360(this.cur + angDiff(target, this.cur) * EASE)
+    if (Math.abs(angDiff(target, this.cur)) < 0.3) this.cur = target
+    const cur = this.cur
+
+    if (this.drawnHdg == null || Math.abs(angDiff(cur, this.drawnHdg)) >= 0.3) {
+      this.rotate(this.rose, -cur)
+      this.drawnHdg = cur
+    }
+    const txt = h.hdg == null ? '---°' : fmtDeg(cur)
+    const st = getState()
+    const modeTxt = h.mode ? h.mode + (st.mag ? ' MAG' : ' VERD') : ''
+    if (txt !== this.hdgTxt) setText(this.hdg, (this.hdgTxt = txt))
+    if (modeTxt !== this.modeTxt) setText(this.hdgMode, (this.modeTxt = modeTxt))
+
+    const nav = this.nav
+    if (!nav) return
+    const course = angDiff(nav.dtk, cur)
+    this.dev = this.dev == null ? nav.dev : this.dev + (nav.dev - this.dev) * EASE
+    if (Math.abs(nav.dev - this.dev) < 0.5) this.dev = nav.dev
+    const d = this.drawn
+    if (!d || Math.abs(angDiff(course, d.course)) >= 0.3 || Math.abs(this.dev - d.dev) >= 0.5) {
+      this.rotate(this.crs, course)
+      this.rotate(this.dots, course)
+      this.rotate(this.cdi, course, this.dev)
+      this.drawn = { course, dev: this.dev }
+    }
+  },
+
   tick() {
     const now = Date.now()
     const tr = getTracker()
@@ -149,33 +200,11 @@ Page({
     const ok = hasFix(tr, now)
     this.blink = !this.blink
 
-    // Proa mostrada: rumo no solo quando em movimento; parado, a bússola.
-    let hdgTrue = null
-    let mode = ''
-    if (ok && tr.gs >= 5 && tr.trk != null) {
-      hdgTrue = tr.trk
-      mode = 'TRK'
-    } else {
-      const mag = this.sensors.compass()
-      if (mag != null && tr.la != null) {
-        hdgTrue = mag + declAt(tr.la, tr.lo)
-        mode = 'HDG'
-      } else if (mag != null) {
-        hdgTrue = mag
-        mode = 'HDG'
-      } else if (tr.trk != null) {
-        hdgTrue = tr.trk
-        mode = 'TRK'
-      }
-    }
+    // Proa mostrada: rumo no solo quando em movimento; parado, a bússola (lida em frame()).
     const la = tr.la
     const lo = tr.lo
     const ref = (t) => (la != null ? refBearing(t, la, lo) : t)
-    const hdg = hdgTrue == null ? 0 : ref(hdgTrue)
-
-    this.rotate(this.rose, -hdg)
-    setText(this.hdg, hdgTrue == null ? '---°' : fmtDeg(hdg))
-    setText(this.hdgMode, mode ? mode + (st.mag ? ' MAG' : ' VERD') : '')
+    this.useTrack = ok && tr.gs >= 5 && tr.trk != null
     setText(this.gps, ok ? 'GPS' : this.blink ? 'SEM GPS' : '')
     setText(this.gs, ok ? Math.round(tr.gs) + 'KT' : '')
 
@@ -189,6 +218,8 @@ Page({
     this.dots.setProperty(prop.VISIBLE, show)
 
     if (!sol) {
+      this.nav = null
+      this.frame()
       const w = st.route[st.act]
       setText(this.wpt, w ? w.id : '+ ROTA')
       setText(this.dist, w ? '--.-NM' : '')
@@ -198,13 +229,11 @@ Page({
       return
     }
 
-    const course = angDiff(ref(sol.dtk), hdg)
     let dev = -sol.xte * PX_PER_NM
     if (dev > CDI_MAX) dev = CDI_MAX
     if (dev < -CDI_MAX) dev = -CDI_MAX
-    this.rotate(this.crs, course)
-    this.rotate(this.dots, course)
-    this.rotate(this.cdi, course, dev)
+    this.nav = { dtk: ref(sol.dtk), dev }
+    this.frame()
 
     setText(this.wpt, sol.wpt.id)
     setText(this.dist, fmtDist(sol.dist))
