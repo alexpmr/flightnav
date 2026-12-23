@@ -1,6 +1,6 @@
 {
   "name": "flightnav",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "PT2VHF Flight Nav - navegação aeronáutica para Amazfit T-Rex 3 Pro (Zepp OS)",
   "scripts": {

@@ -93,6 +93,11 @@ Page({
       saveState()
       this.render()
     })
+    item('Helipontos: ' + (st.heli ? 'MOSTRAR' : 'OCULTAR'), () => {
+      st.heli = !st.heli
+      saveState()
+      this.render()
+    })
     item('Cartas WAC: ' + (st.wac ? 'LIGADAS' : 'DESLIGADAS'), () => {
       st.wac = !st.wac
       saveState()
