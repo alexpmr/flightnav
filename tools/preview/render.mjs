@@ -23,7 +23,7 @@ for (const m of ['device', 'display', 'fs', 'sensor', 'storage', 'router', 'inte
 async function bundle(page) {
   const r = await build({
     stdin: {
-      contents: `import { __render, __click } from '@zos/ui'\nimport './page/${page}/index.js'\nwindow.__render = __render; window.__click = __click`,
+      contents: `import { __render, __click, __drag } from '@zos/ui'\nimport './page/${page}/index.js'\nwindow.__render = __render; window.__click = __click; window.__drag = __drag`,
       resolveDir: root,
     },
     bundle: true, write: false, format: 'iife', alias, logLevel: 'error',
@@ -81,6 +81,8 @@ const scenes = [
   { name: 'mapa-fundo', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4 },
   { name: 'mapa-fundo-perto', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: false }, ticks: 4 },
   { name: 'mapa-wac-rio', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: true }, ticks: 4 },
+  // dedo arrastado para a esquerda e para cima: o mapa mostra o que está a leste e ao sul
+  { name: 'mapa-arrastado', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4, drag: [300, 300, 120, 200] },
   { name: 'mapa-fundo-longe', page: 'map', sim: { la: -15.8, lo: -47.9, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 6, wac: false }, ticks: 4 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
@@ -146,6 +148,7 @@ for (const sc of scenes) {
     if (p.onInit) p.onInit(sc.params)
     p.build()
     window.__advance(sc.ticks)
+    if (sc.drag) window.__drag(...sc.drag)
     await new Promise((r) => setTimeout(r, 50))
     window.__render(document.getElementById('c').getContext('2d'), size, size, sc.scroll || 0)
   }, { sc, size })

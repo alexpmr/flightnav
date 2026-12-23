@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.7.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.8.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -68,7 +68,8 @@ lista de mais próximos e o registro de voo só consideram aeródromos.
 | HSI | botão de cima | Direct-to para o próximo waypoint da rota (dá a volta no fim) |
 | HSI | **botão de baixo** | **Emergência**: aeródromos mais próximos; tocar em um faz Direct-to imediato |
 | Mapa | `+` `-` ou botões de cima / baixo | zoom |
-| Mapa | botão SELECT | volta |
+| Mapa | arrastar com o dedo | desloca o mapa; **CENTRAR** ou SELECT volta a seguir a aeronave |
+| Mapa | botão SELECT (mapa centrado) | volta |
 
 A proa mostrada é o **rumo no solo** (TRK) calculado pelo GPS quando a velocidade passa de 5 kt;
 parado, usa a bússola do relógio (HDG). Em voo, o rumo no solo não é a proa da aeronave: a

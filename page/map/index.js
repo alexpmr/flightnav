@@ -2,9 +2,9 @@
 // aeródromos da base embutida, rota e a aeronave no centro.
 
 import { BasePage } from '@zeppos/zml/base-page'
-import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/interaction'
+import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onGesture, onKey } from '@zos/interaction'
 import { back } from '@zos/router'
-import { createWidget, widget } from '@zos/ui'
+import { createWidget, event, prop, widget } from '@zos/ui'
 
 import { L_STATE } from '../../lib/basemap.js'
 import { F_PUBLIC, F_VOR } from '../../lib/db.js'
@@ -65,12 +65,22 @@ Page(
       button(34, Math.round(H / 2 - 66), 56, 56, '+', () => this.zoom(1), { size: 34 })
       button(34, Math.round(H / 2 + 10), 56, 56, '-', () => this.zoom(-1), { size: 34 })
 
+      // arrastar com o dedo desloca o mapa; "CENTRAR" (ou SELECT) volta a seguir a aeronave
+      this.pan = null
+      this.recenter = button(Math.round(W / 2 - 70), 78, 140, 44, 'CENTRAR', () => this.setPan(null), { size: 20, color: C.amber })
+      this.recenter.setProperty(prop.VISIBLE, false)
+      this.canvas.addEventListener(event.CLICK_DOWN, (e) => this.dragStart(e))
+      this.canvas.addEventListener(event.MOVE, (e) => this.dragMove(e))
+      this.canvas.addEventListener(event.CLICK_UP, () => this.dragEnd())
+      // sem isto, deslizar para o lado fecharia a página em vez de mover o mapa
+      onGesture({ callback: () => true })
+
       onKey({
         callback: (key, action) => {
           if (action !== KEY_EVENT_CLICK) return false
           if (key === KEY_UP) return this.zoom(1), true
           if (key === KEY_DOWN) return this.zoom(-1), true
-          if (key === KEY_SELECT) return back(), true
+          if (key === KEY_SELECT) return this.pan ? this.setPan(null) : back(), true
           return false
         },
       })
@@ -97,6 +107,44 @@ Page(
       st.zoom = z
       saveState()
       this.draw()
+    },
+
+    // ---- arrasto ----
+
+    setPan(pan) {
+      this.pan = pan
+      this.recenter.setProperty(prop.VISIBLE, !!pan)
+      this.draw()
+    },
+
+    dragStart(e) {
+      const z = getState().zoom
+      const c = this.center()
+      this.drag = { x: e.x, y: e.y, px: lonToPx(c.lo, z), py: latToPx(c.la, z), z, t: 0, moved: false }
+    },
+
+    dragMove(e) {
+      const d = this.drag
+      if (!d || d.z !== getState().zoom) return
+      const dx = e.x - d.x
+      const dy = e.y - d.y
+      if (!d.moved && Math.abs(dx) < 8 && Math.abs(dy) < 8) return // toque, não arrasto
+      d.moved = true
+      const la = Math.max(-40, Math.min(12, pxToLat(d.py - dy, d.z)))
+      const lo = Math.max(-80, Math.min(-25, pxToLon(d.px - dx, d.z)))
+      this.pan = { la, lo }
+      // o redesenho é caro: no máximo 4 por segundo durante o arrasto
+      const now = Date.now()
+      if (now - d.t >= 250) {
+        d.t = now
+        this.draw()
+      }
+    },
+
+    dragEnd() {
+      const d = this.drag
+      this.drag = null
+      if (d && d.moved) this.setPan(this.pan)
     },
 
     // ---- cartas WAC vindas do celular ----
@@ -182,12 +230,13 @@ Page(
       if (sol && sol.sequenced) saveState()
       this.banner.update(getState().al, { now, gpsOk: this.gpsOk, gs: tr.gs, sol })
       tickLog(now, this.gpsOk)
-      if (this.n++ % 2 === 0) this.draw()
+      if (this.n++ % 2 === 0 && !this.drag) this.draw()
     },
 
     center() {
       const tr = getTracker()
       const st = getState()
+      if (this.pan) return this.pan
       if (tr.la != null) return { la: tr.la, lo: tr.lo }
       if (st.route.length) return st.route[st.act]
       return DEFAULT_POS

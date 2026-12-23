@@ -5,7 +5,7 @@ export const widget = { FILL_RECT: 'rect', IMG: 'img', TEXT: 'text', BUTTON: 'bu
 export const prop = { MORE: 'more', TEXT: 'text', VISIBLE: 'visible' }
 export const align = { LEFT: 'left', CENTER_H: 'center', RIGHT: 'right', TOP: 'top', CENTER_V: 'middle', BOTTOM: 'bottom' }
 export const text_style = { NONE: 0, WRAP: 1 }
-export const event = { CLICK_UP: 'click' }
+export const event = { CLICK_UP: 'click', CLICK_DOWN: 'down', MOVE: 'move' }
 export const inputType = { CHAR: 1, NUM: 2 }
 
 const widgets = []
@@ -154,5 +154,16 @@ export function __click(text) {
   const w = widgets.find((x) => x.p.text && String(x.p.text).indexOf(text) >= 0 && (x.p.click_func || x.handlers.click))
   if (!w) return false
   ;(w.p.click_func || w.handlers.click)()
+  return true
+}
+
+/** Simula um arrasto do dedo sobre o widget CANVAS. */
+export function __drag(x0, y0, x1, y1) {
+  const w = widgets.find((x) => x.type === widget.CANVAS && x.handlers.down)
+  if (!w) return false
+  w.handlers.down({ x: x0, y: y0 })
+  w.handlers.move({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 })
+  w.handlers.move({ x: x1, y: y1 })
+  w.handlers.click({ x: x1, y: y1 })
   return true
 }

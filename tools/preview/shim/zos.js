@@ -49,6 +49,7 @@ export function back() { window.__NAV.push({ back: true }) }
 // @zos/interaction
 export const KEY_UP = 1, KEY_DOWN = 2, KEY_SELECT = 3, KEY_EVENT_CLICK = 1
 export function onKey(o) { window.__KEY = o.callback }
+export function onGesture(o) { window.__GESTURE = o.callback }
 // @zeppos/zml/base-page: sem celular, toda requisição devolve o que o cenário definir
 export function BasePage(o) {
   o.request = (req) => {
