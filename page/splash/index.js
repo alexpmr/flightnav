@@ -1,0 +1,37 @@
+// Tela de abertura: mostra a marca por um instante e segue para o HSI.
+// Enquanto ela aparece, a base de aeródromos já é carregada.
+
+import { replace } from '@zos/router'
+import { createWidget, event, widget } from '@zos/ui'
+
+import { getDb, screen } from '../../lib/platform.js'
+import { C, label } from '../../lib/ui.js'
+
+const SHOW_MS = 2200
+const VERSION = '0.10.0'
+
+Page({
+  build() {
+    const { w: W, h: H } = screen()
+    const img = createWidget(widget.IMG, { x: 0, y: 0, w: W, h: H, src: 'splash.png' })
+    label(W / 2, Math.round(H * 0.79), 240, 28, 18, C.grey, 'v' + VERSION)
+    const go = () => {
+      if (this.done) return
+      this.done = true
+      if (this.timer) clearTimeout(this.timer)
+      replace({ url: 'page/hsi/index' })
+    }
+    img.addEventListener(event.CLICK_UP, go) // tocar pula a abertura
+    this.timer = setTimeout(go, SHOW_MS)
+    // aquece a base embutida para o HSI abrir sem pausa
+    setTimeout(() => {
+      try {
+        getDb()
+      } catch (e) {}
+    }, 50)
+  },
+
+  onDestroy() {
+    if (this.timer) clearTimeout(this.timer)
+  },
+})

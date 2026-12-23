@@ -313,3 +313,10 @@ test('helipontos e fixos: marcados, filtráveis e depois das pistas', () => {
   assert.ok(f.fl & F_FIX)
   assert.ok(Math.abs(f.la + 21.9245) < 0.001 && Math.abs(f.lo + 44.1927) < 0.001)
 })
+
+test('versão da tela de abertura acompanha o app.json', () => {
+  const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'))
+  const splash = readFileSync(new URL('../page/splash/index.js', import.meta.url), 'utf8')
+  assert.ok(splash.includes("const VERSION = '" + app.app.version.name + "'"))
+  assert.equal(app.targets.common.module.page.pages[0], 'page/splash/index')
+})

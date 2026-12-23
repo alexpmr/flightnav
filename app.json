@@ -2,11 +2,11 @@
   "configVersion": "v3",
   "app": {
     "appId": 1099901,
-    "appName": "Flight Nav",
+    "appName": "PT2VHF Flight Nav",
     "appType": "app",
     "version": {
-      "code": 13,
-      "name": "0.9.0"
+      "code": 14,
+      "name": "0.10.0"
     },
     "icon": "icon.png",
     "vender": "PT2VHF",
@@ -32,6 +32,7 @@
       "module": {
         "page": {
           "pages": [
+            "page/splash/index",
             "page/hsi/index",
             "page/map/index",
             "page/route/index",
@@ -55,10 +56,10 @@
   },
   "i18n": {
     "pt-BR": {
-      "appName": "Flight Nav"
+      "appName": "PT2VHF Flight Nav"
     },
     "en-US": {
-      "appName": "Flight Nav"
+      "appName": "PT2VHF Flight Nav"
     }
   },
   "defaultLanguage": "pt-BR"

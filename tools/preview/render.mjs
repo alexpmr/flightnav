@@ -61,6 +61,7 @@ const scenes = [
   { name: 'hsi', page: 'hsi', sim: flying, state: route, ticks: 6 },
   { name: 'hsi-sem-rota', page: 'hsi', sim: { ...flying, gs: 0 }, state: null, ticks: 3 },
   { name: 'hsi-sem-gps', page: 'hsi', sim: { ...flying, gps: false }, state: route, ticks: 3 },
+  { name: 'splash', page: 'splash', sim: flying, state: route, ticks: 0 },
   { name: 'mapa', page: 'map', sim: flying, state: route, ticks: 4 },
   { name: 'mapa-zoom', page: 'map', sim: flying, state: { ...route, zoom: 10 }, ticks: 4 },
   // 3 NM de SBGO com alerta de waypoint em 5 NM

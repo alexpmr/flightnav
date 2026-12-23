@@ -45,6 +45,7 @@ export class LocalStorage {
 }
 // @zos/router
 export function push(o) { window.__NAV.push(o) }
+export function replace(o) { window.__NAV.push({ replace: o }) }
 export function back() { window.__NAV.push({ back: true }) }
 // @zos/interaction
 export const KEY_UP = 1, KEY_DOWN = 2, KEY_SELECT = 3, KEY_EVENT_CLICK = 1
