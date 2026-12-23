@@ -36,6 +36,7 @@ export class Compass {
 }
 export const VIBRATOR_SCENE_STRONG_REMINDER = 1
 export class Vibrator {
+  stop() {}
   start() { window.__BUZZ = (window.__BUZZ || 0) + 1 }
 }
 // @zos/storage

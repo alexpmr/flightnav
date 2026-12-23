@@ -97,6 +97,7 @@ Page(
     onDestroy() {
       if (this.timer) clearInterval(this.timer)
       if (this.sensors) this.sensors.stop()
+      if (this.banner) this.banner.stop()
       if (this.dl) this.request({ method: 'tiles.cancel' }).catch(() => {})
     },
 

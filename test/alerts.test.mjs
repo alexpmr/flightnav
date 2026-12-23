@@ -68,16 +68,42 @@ test('fora da rota: dispara no limite, com lado, e só rearma ao voltar', () => 
   assert.match(evaluate(cfg, rt, { now: 6, gpsOk: true, gs: 120, sol: sol(40, 2.5) })[0].text, /2\.5NM D$/)
 })
 
-test('GPS perdido: só depois de ter tido posição, uma vez por perda', () => {
+test('GPS perdido: só após 10 s sem posição, some quando volta, não repete com sinal oscilando', () => {
+  const S = 1000
   const rt = createRuntime()
   const cfg = { wpt: 0, gps: true }
-  assert.deepEqual(evaluate(cfg, rt, { now: 0, gpsOk: false, gs: 0, sol: null }), [])
-  evaluate(cfg, rt, { now: 1, gpsOk: true, gs: 0, sol: null })
-  assert.deepEqual(ids(evaluate(cfg, rt, { now: 2, gpsOk: false, gs: 0, sol: null })), ['gps'])
-  assert.deepEqual(evaluate(cfg, rt, { now: 3, gpsOk: false, gs: 0, sol: null }), [])
-  evaluate(cfg, rt, { now: 4, gpsOk: true, gs: 0, sol: null })
-  assert.deepEqual(ids(evaluate(cfg, rt, { now: 5, gpsOk: false, gs: 0, sol: null })), ['gps'])
-  assert.deepEqual(evaluate({ gps: false }, createRuntime(), { now: 0, gpsOk: false, gs: 0, sol: null }), [])
+  const step = (t, gpsOk) => {
+    const fresh = evaluate(cfg, rt, { now: t * S, gpsOk, gs: 0, sol: null })
+    return { fresh: ids(fresh), shown: present(rt, fresh, t * S) }
+  }
+  // nunca teve posição: nada
+  assert.deepEqual(step(0, false).fresh, [])
+  step(1, true)
+  // perde por 9 s: ainda nada; aos 10 s avisa uma vez e vibra uma vez
+  for (let t = 2; t <= 10; t++) assert.deepEqual(step(t, false).fresh, [], 't=' + t)
+  const fired = step(12, false)
+  assert.deepEqual(fired.fresh, ['gps'])
+  assert.equal(fired.shown.buzz, true)
+  let buzzes = 0
+  for (let t = 13; t <= 60; t++) {
+    const r = step(t, false)
+    assert.deepEqual(r.fresh, [])
+    if (r.shown.buzz) buzzes++
+  }
+  assert.equal(buzzes, 0)
+  // posição volta: o aviso sai da tela na hora
+  rt.active = { id: 'gps', text: 'GPS PERDIDO', sticky: false, since: 60 * S, lastBuzz: 60 * S }
+  assert.equal(step(61, true).shown.active, null)
+  // sinal oscilando (volta e cai a cada poucos segundos): nenhum aviso novo
+  for (let t = 62; t <= 120; t++) assert.deepEqual(step(t, t % 6 < 3).fresh, [], 't=' + t)
+  // 30 s firmes com posição rearmam; nova perda longa avisa de novo
+  for (let t = 121; t <= 152; t++) step(t, true)
+  for (let t = 153; t <= 162; t++) assert.deepEqual(step(t, false).fresh, [])
+  assert.deepEqual(step(163, false).fresh, ['gps'])
+  // desligado nas opções: nunca avisa
+  const off = createRuntime()
+  evaluate({ gps: false }, off, { now: 0, gpsOk: true, gs: 0, sol: null })
+  assert.deepEqual(evaluate({ gps: false }, off, { now: 60 * S, gpsOk: false, gs: 0, sol: null }), [])
 })
 
 test('exibição: um por vez, os comuns somem sozinhos, tanque fica até tocar', () => {

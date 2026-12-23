@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.10.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.10.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -98,7 +98,7 @@ Em **Rota → Alertas**, cada botão percorre os valores possíveis:
 | Tanque | 15, 20, 30, 45, 60 min | desligado | conta a partir da decolagem (40 kt) e repete; fica na tela e vibra a cada 10 s até tocar |
 | Waypoint | 2, 5, 10 NM | 5 NM | uma vez por waypoint, ao chegar à distância |
 | Fora da rota | 1, 2, 5 NM | desligado | ao passar do desvio lateral; rearma ao voltar para a rota |
-| GPS perdido | ligado / desligado | ligado | sem posição por mais de 5 s |
+| GPS perdido | ligado / desligado | ligado | sem posição por 10 s seguidos; some sozinho quando a posição volta |
 
 Os alertas só funcionam com o **HSI ou o Mapa abertos**: o app não roda em segundo plano. A
 contagem do tanque recomeça se o app for fechado. Alertas de vento cruzado e visibilidade

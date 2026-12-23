@@ -8,13 +8,13 @@ import { getDb, screen } from '../../lib/platform.js'
 import { C, label } from '../../lib/ui.js'
 
 const SHOW_MS = 2200
-const VERSION = '0.10.0'
+const VERSION = '0.10.1'
 
 Page({
   build() {
     const { w: W, h: H } = screen()
     const img = createWidget(widget.IMG, { x: 0, y: 0, w: W, h: H, src: 'splash.png' })
-    label(W / 2, Math.round(H * 0.79), 240, 28, 18, C.grey, 'v' + VERSION)
+    label(W / 2, Math.round(H * 0.935), 120, 24, 16, C.grey, 'v' + VERSION)
     const go = () => {
       if (this.done) return
       this.done = true

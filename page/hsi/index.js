@@ -123,6 +123,7 @@ Page({
     if (this.timer) clearInterval(this.timer)
     if (this.frameTimer) clearInterval(this.frameTimer)
     if (this.sensors) this.sensors.stop()
+    if (this.banner) this.banner.stop()
   },
 
   /** Botões de cima/baixo: passa o Direct-to para o waypoint anterior/seguinte. */

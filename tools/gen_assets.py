@@ -124,49 +124,37 @@ def icon():
 
 
 def splash():
-    """Tela de abertura: rosa dos ventos, curso magenta com a aeronave e o nome do app."""
-    img = Image.new("RGBA", (S * K, S * K), (0, 0, 0, 255))
+    """Tela de abertura: um HSI ao centro (proa e agulha um pouco deslocadas) e o nome do app."""
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 255))
+    # HSI montado com as próprias imagens do app
+    hdg, course, dev = 32, 24, -34
+    hsi = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    hsi.alpha_composite(Image.open(OUT / "rose.png").convert("RGBA").rotate(hdg, resample=Image.BICUBIC))
+    needle = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    needle.alpha_composite(Image.open(OUT / "dots.png").convert("RGBA"))
+    needle.alpha_composite(Image.open(OUT / "crs.png").convert("RGBA"))
+    bar = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    bar.paste(Image.open(OUT / "cdi.png").convert("RGBA"), (dev, 0))
+    needle.alpha_composite(bar)
+    hsi.alpha_composite(needle.rotate(-course, resample=Image.BICUBIC))
+    pl = Image.open(OUT / "plane.png").convert("RGBA")
+    hsi.alpha_composite(pl, ((S - pl.width) // 2, (S - pl.height) // 2))
+    size = 300
+    hsi = hsi.resize((size, size), Image.LANCZOS)
+    img.alpha_composite(hsi, ((S - size) // 2, 244 - size // 2))
+
     d = ImageDraw.Draw(img)
-    # brilho azulado no centro
-    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    for i in range(40):
-        r = (230 - i * 5) * K
-        gd.ellipse([C - r, C - r, C + r, C + r], fill=(10, 40, 90, 6 + i))
-    img.alpha_composite(glow)
-    # rosa: marcas a cada 5 graus, mais fortes a cada 30
-    for deg in range(0, 360, 5):
-        major = deg % 30 == 0
-        d.line([polar(214 if major else 222, deg), polar(234, deg)],
-               fill=(255, 255, 255, 255) if major else (120, 140, 165, 255), width=(4 if major else 2) * K)
-    small = ImageFont.truetype(FONT, 22 * K)
-    for deg, text in ((0, "N"), (90, "E"), (180, "S"), (270, "W")):
-        box = d.textbbox((0, 0), text, font=small)
-        x, y = polar(192, deg)
-        d.text((x - (box[0] + box[2]) / 2, y - (box[1] + box[3]) / 2), text, font=small, fill=(150, 170, 195, 255))
-    # perna magenta acima do nome, com a aeronave na ponta
-    ax, ay, bx, by = C - 135 * K, C - 78 * K, C + 96 * K, C - 132 * K
-    brg = math.degrees(math.atan2(bx - ax, ay - by))
-    d.line([(ax, ay), (bx, by)], fill=MAGENTA, width=5 * K)
-    for t in (0.0, 0.45):
-        x, y = ax + (bx - ax) * t, ay + (by - ay) * t
-        d.ellipse([x - 8 * K, y - 8 * K, x + 8 * K, y + 8 * K], fill=MAGENTA)
-    d.line([(C - 150 * K, C + 16 * K), (C + 150 * K, C + 16 * K)], fill=MAGENTA, width=3 * K)
-    big = ImageFont.truetype(FONT, 76 * K)
+    big = ImageFont.truetype(FONT, 50)
     box = d.textbbox((0, 0), "PT2VHF", font=big)
-    d.text((C - (box[0] + box[2]) / 2, C - 56 * K - box[1]), "PT2VHF", font=big, fill=WHITE)
-    sub = ImageFont.truetype(FONT, 30 * K)
+    d.text((S / 2 - (box[0] + box[2]) / 2, 62 - (box[1] + box[3]) / 2), "PT2VHF", font=big, fill=WHITE)
+    sub = ImageFont.truetype(FONT, 24)
     text = "FLIGHT NAV"
     widths = [d.textlength(ch, font=sub) for ch in text]
-    gap = 9 * K
-    x = C - (sum(widths) + gap * (len(text) - 1)) / 2
+    gap = 7
+    x = S / 2 - (sum(widths) + gap * (len(text) - 1)) / 2
     for ch, w in zip(text, widths):
-        d.text((x, C + 28 * K), ch, font=sub, fill=(0, 229, 255, 255))
+        d.text((x, 404), ch, font=sub, fill=(0, 229, 255, 255))
         x += w + gap
-    img = img.resize((S, S), Image.LANCZOS)
-    pl = Image.open(OUT / "plane.png").resize((72, 72), Image.LANCZOS).rotate(-brg, resample=Image.BICUBIC)
-    px, py = bx + 20 * K * math.sin(math.radians(brg)), by - 20 * K * math.cos(math.radians(brg))
-    img.alpha_composite(pl, (round(px / K) - 36, round(py / K) - 36))
     img.convert("RGB").save(OUT / "splash.png", optimize=True)
 
 
