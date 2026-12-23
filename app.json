@@ -5,8 +5,8 @@
     "appName": "Flight Nav",
     "appType": "app",
     "version": {
-      "code": 10,
-      "name": "0.7.0"
+      "code": 11,
+      "name": "0.7.1"
     },
     "icon": "icon.png",
     "vender": "PT2VHF",

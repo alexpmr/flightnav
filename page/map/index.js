@@ -238,6 +238,7 @@ Page(
       }
 
       // carta WAC
+      let chart = false // há carta desenhada: rótulos ganham fundo escuro para continuar legíveis
       if (st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX) {
         const tiles = getTiles()
         const missing = []
@@ -245,6 +246,7 @@ Page(
           const k = tileKey(t.z, t.x, t.y)
           if (tiles[k] === 1) {
             c.drawImage({ x: t.sx, y: t.sy, w: TILE, h: TILE, alpha: 255, image: 'data://download/' + tileFile(t.z, t.x, t.y) })
+            chart = true
           } else if (tiles[k] == null) {
             missing.push([t.z, t.x, t.y])
           }
@@ -261,6 +263,7 @@ Page(
           if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + size > b[1]) return
         }
         boxes.push([x, y, w, size])
+        if (chart) c.drawRect({ x1: x - 3, y1: y + 1, x2: Math.round(x + w + 3), y2: y + size + 5, color: 0x000000 })
         c.drawText({ x, y, text: str, text_size: size, color })
       }
 
@@ -313,7 +316,7 @@ Page(
       }
 
       // cidades do mapa de fundo: por último, só onde sobrar espaço
-      if (base) {
+      if (base && !chart) {
         const towns = base.places(laMin, laMax, loMin, loMax, z <= 6 ? 0 : z <= 8 ? 1 : 2)
         for (let i = 0; i < towns.length && i < 12; i++) {
           const t = towns[i]
@@ -330,6 +333,9 @@ Page(
         const py = sy(tr.la)
         const shape = [[0, -20], [5, -6], [20, 4], [20, 9], [5, 5], [4, 14], [9, 18], [-9, 18], [-4, 14], [-5, 5], [-20, 9], [-20, 4], [-5, -6]]
         const pts = shape.map((p) => ({ x: Math.round(px + p[0] * cs - p[1] * sn), y: Math.round(py + p[0] * sn + p[1] * cs) }))
+        // contorno preto, para a aeronave aparecer também sobre a carta clara
+        const edge = shape.map((p) => ({ x: Math.round(px + (p[0] * cs - p[1] * sn) * 1.25), y: Math.round(py + 1 + (p[0] * sn + p[1] * cs) * 1.25) }))
+        c.drawPoly({ data_array: edge, color: 0x000000 })
         c.drawPoly({ data_array: pts, color: this.gpsOk ? C.white : C.red })
       }
 
@@ -342,6 +348,7 @@ Page(
       const len = Math.round(step / npp)
       const bx = Math.round(W / 2 - len / 2)
       const by = H - 52
+      if (chart) c.drawRect({ x1: Math.min(bx, Math.round(W / 2 - 34)) - 4, y1: by - 30, x2: Math.max(bx + len, Math.round(W / 2 + 34)) + 4, y2: by + 5, color: 0x000000 })
       c.setPaint({ color: C.white, line_width: 3 })
       c.drawLine({ x1: bx, y1: by, x2: bx + len, y2: by, color: C.white })
       c.drawText({ x: Math.round(W / 2 - 26), y: by - 30, text: step + 'NM', text_size: 20, color: C.white })
