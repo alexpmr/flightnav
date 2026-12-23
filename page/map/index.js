@@ -115,6 +115,7 @@ Page(
     setPan(pan) {
       this.pan = pan
       this.recenter.setProperty(prop.VISIBLE, !!pan)
+      this.shift(0, 0)
       this.draw()
     },
 
@@ -134,12 +135,20 @@ Page(
       const la = Math.max(-40, Math.min(12, pxToLat(d.py - dy, d.z)))
       const lo = Math.max(-80, Math.min(-25, pxToLon(d.px - dx, d.z)))
       this.pan = { la, lo }
-      // o redesenho é caro: no máximo 4 por segundo durante o arrasto
+      // Redesenhar o mapa é caro (com cartas WAC leva segundos), então durante o
+      // arrasto só deslocamos o desenho pronto; o mapa novo é feito ao soltar o dedo.
       const now = Date.now()
-      if (now - d.t >= 250) {
+      if (now - d.t >= 60) {
         d.t = now
-        this.draw()
+        this.shift(dx, dy)
       }
+    },
+
+    /** Desloca o desenho pronto do mapa, sem redesenhar. */
+    shift(dx, dy) {
+      try {
+        this.canvas.setProperty(prop.MORE, { x: dx, y: dy, w: this.W, h: this.H })
+      } catch (e) {}
     },
 
     dragEnd() {
@@ -172,7 +181,7 @@ Page(
         saveTiles()
         delete this.pending[key]
         this.progress()
-        this.draw()
+        this.dirty = true // o próximo tick redesenha, respeitando o intervalo
       })
     },
 
@@ -231,7 +240,10 @@ Page(
       if (sol && sol.sequenced) saveState()
       this.banner.update(getState().al, { now, gpsOk: this.gpsOk, gs: tr.gs, sol })
       tickLog(now, this.gpsOk)
-      if (this.n++ % 2 === 0 && !this.drag) this.draw()
+      // Redesenho periódico: nunca mais que 1/5 do tempo desenhando. Com o mapa
+      // arrastado ou baixando cartas, não há pressa.
+      const gap = Math.max(this.pan || this.dl ? 6000 : 2000, (this.cost || 0) * 5)
+      if (!this.drag && (now - (this.drawnAt || 0) >= gap || (this.dirty && now - (this.drawnAt || 0) >= Math.max(3000, (this.cost || 0) * 3)))) this.draw()
     },
 
     center() {
@@ -244,6 +256,8 @@ Page(
     },
 
     draw() {
+      const t0 = Date.now()
+      this.dirty = false
       const c = this.canvas
       const { W, H } = this
       const st = getState()
@@ -418,6 +432,8 @@ Page(
       c.drawLine({ x1: bx, y1: by, x2: bx + len, y2: by, color: C.white })
       c.drawText({ x: Math.round(W / 2 - 26), y: by - 30, text: step + 'NM', text_size: 20, color: C.white })
       if (!this.gpsOk && !this.dl) c.drawText({ x: Math.round(W / 2 - 44), y: 76, text: 'SEM GPS', text_size: 20, color: C.red })
+      this.drawnAt = Date.now()
+      this.cost = this.drawnAt - t0 // quanto custou, para espaçar os próximos
     },
   })
 )
