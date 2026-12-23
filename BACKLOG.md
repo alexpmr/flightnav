@@ -16,7 +16,8 @@ desenho no mapa) continua no app como está, sem validação no aparelho, e não
 
 ## Outros pontos em aberto
 
-- NDBs e fixos (a mesma fonte do DECEA tem as camadas `ndb` e `waypoint`).
+- NDBs e fixos: ficam de fora por enquanto, a pedido (a mesma fonte do DECEA tem as camadas
+  `ndb` e `waypoint`, se um dia entrarem).
 
 - Validar o app em um T-Rex 3 Pro real (lista no README).
 - Exportar o registro de voo para o celular.
