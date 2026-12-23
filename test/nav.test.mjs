@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { createDb, F_PUBLIC, F_VOR } from '../lib/db.js'
 import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
-import { activate, addWpt, createTracker, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
+import { activate, addWpt, createTracker, directTo, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
 import { corridorTiles, keyFromFile, latToPx, lonToPx, pxToLat, pxToLon, tileBounds3857, tileFile, visibleTiles } from '../lib/tiles.js'
 import { declination } from '../lib/wmm.js'
 import { layersFor, wacUrl } from '../lib/wms.js'
@@ -203,4 +203,35 @@ test('VOR na rota leva a declinação da estação', () => {
   addWpt(st, SBSP, null)
   assert.equal(typeof st.route[0].dv, 'number')
   assert.equal(st.route[1].dv, undefined)
+})
+
+test('emergência: Direct-to entra antes do ativo e preserva a rota', () => {
+  const st = emptyRoute()
+  const A = { id: 'AAAA', la: -16, lo: -48 }
+  const B = { id: 'BBBB', la: -17, lo: -48 }
+  const X = { id: 'XXXX', la: -16.5, lo: -47.5, name: 'DESVIO' }
+  const pos = { la: -16.4, lo: -48 }
+  addWpt(st, A, null)
+  addWpt(st, B, null)
+  activate(st, 1, pos)
+  directTo(st, X, pos)
+  assert.deepEqual(st.route.map((w) => w.id), ['AAAA', 'XXXX', 'BBBB'])
+  assert.equal(st.route[st.act].id, 'XXXX')
+  assert.deepEqual(st.from, pos)
+  // repetir o mesmo destino não duplica
+  directTo(st, X, { la: -16.45, lo: -47.8 })
+  assert.deepEqual(st.route.map((w) => w.id), ['AAAA', 'XXXX', 'BBBB'])
+  assert.deepEqual(st.from, { la: -16.45, lo: -47.8 })
+  // rota vazia: vira o único waypoint
+  const e = emptyRoute()
+  directTo(e, X, pos)
+  assert.equal(e.route.length, 1)
+  assert.equal(e.act, 0)
+  assert.equal(solve(e, pos.la, pos.lo, 120).wpt.id, 'XXXX')
+  // rota já concluída (ativo além do fim)
+  const done = emptyRoute()
+  addWpt(done, A, null)
+  done.act = 1
+  directTo(done, X, pos)
+  assert.equal(done.route[done.act].id, 'XXXX')
 })

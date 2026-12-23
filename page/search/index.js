@@ -1,11 +1,12 @@
-// Busca de aeródromos por código/nome/município, ou lista dos mais próximos.
+// Busca de aeródromos por código/nome/município, lista dos mais próximos, ou
+// lista de emergência ('emerg'): mais próximos com Direct-to imediato.
 
 import { back } from '@zos/router'
 import { createKeyboard, createWidget, deleteKeyboard, inputType, widget } from '@zos/ui'
 
-import { F_PUBLIC, F_VOR } from '../../lib/db.js'
+import { F_PAVED, F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
-import { addWpt } from '../../lib/nav.js'
+import { addWpt, directTo } from '../../lib/nav.js'
 import { getDb, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
 import { button, C, createPool, label } from '../../lib/ui.js'
 
@@ -13,7 +14,8 @@ const MAX = 15
 
 Page({
   onInit(params) {
-    this.mode = params === 'near' ? 'near' : 'search'
+    this.emerg = params === 'emerg'
+    this.mode = params === 'near' || this.emerg ? 'near' : 'search'
     this.query = ''
     this.onlyPublic = false
   },
@@ -70,8 +72,10 @@ Page({
       return top
     }
 
-    p.add(label(W / 2, row(36) + 18, w, 36, 26, C.white, this.mode === 'near' ? 'MAIS PRÓXIMOS' : 'BUSCAR'))
-    p.add(
+    const title = this.emerg ? 'EMERGÊNCIA' : this.mode === 'near' ? 'MAIS PRÓXIMOS' : 'BUSCAR'
+    p.add(label(W / 2, row(36) + 18, w, 36, 26, this.emerg ? C.red : C.white, title))
+    if (this.emerg) p.add(label(W / 2, row(26) + 13, w, 26, 18, C.grey, 'Toque para ir direto'))
+    else p.add(
       button(x, row(56), w, 56, this.query ? 'Busca: ' + this.query : 'Digitar código ou nome', () => this.openKeyboard(), {
         color: C.green,
         size: 24,
@@ -106,12 +110,15 @@ Page({
         p.add(
           button(x, top, w, 56, (vor ? 'VOR ' : '') + a.id + '  ' + info, () => {
             const st = getState()
-            addWpt(st, a, this.pos())
+            if (this.emerg) directTo(st, a, this.pos())
+            else addWpt(st, a, this.pos())
             saveState()
             back()
           }, { size: 24, color: vor ? C.green : pub ? C.cyan : C.white })
         )
-        const sub = vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name
+        // na emergência importa a pista: comprimento e piso
+        const rwy = this.emerg && a.len ? a.len + 'm ' + (a.fl & F_PAVED ? 'PAV' : 'TERRA') + ' - ' : ''
+        const sub = rwy + (vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name)
         p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
       })
     }

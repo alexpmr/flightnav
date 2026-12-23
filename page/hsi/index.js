@@ -97,8 +97,13 @@ Page({
           toRoute()
           return true
         }
-        if (key === KEY_UP || key === KEY_DOWN) {
-          this.stepWaypoint(key === KEY_DOWN ? 1 : -1)
+        if (key === KEY_UP) {
+          this.stepWaypoint(1)
+          return true
+        }
+        if (key === KEY_DOWN) {
+          // atalho de emergência: aeródromos mais próximos com Direct-to imediato
+          push({ url: 'page/search/index', params: 'emerg' })
           return true
         }
         return false

@@ -74,6 +74,7 @@ Page({
     const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
     item('+ Adicionar aeródromo', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
     item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
+    item('EMERGÊNCIA: ir ao mais próximo', () => push({ url: 'page/search/index', params: 'emerg' }), { color: C.red })
     item('Mapa', () => push({ url: 'page/map/index' }))
     item('METAR / TAF', () => push({ url: 'page/wx/index' }))
     item('Alertas', () => push({ url: 'page/alerts/index' }))

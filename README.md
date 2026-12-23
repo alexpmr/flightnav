@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.5.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.6.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -39,6 +39,14 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
 
 Helipontos e helidecks não entram nesta versão.
 
+### Emergência
+
+No HSI, o **botão de baixo** abre a lista dos aeródromos mais próximos da posição atual, com
+rumo, distância, comprimento e piso da pista. Tocar em um deles faz Direct-to na hora: ele entra
+na rota antes do waypoint ativo e o resto da rota planejada continua depois dele. O mesmo atalho
+está em **Rota → EMERGÊNCIA**. A lista usa a última posição GPS conhecida e só traz aeródromos
+(não VORs); a escolha do local de pouso continua sendo do piloto.
+
 ### VORs
 
 Digite o identificador de três letras (ex.: `CGO`) ou o nome na busca: o VOR aparece em verde,
@@ -55,7 +63,8 @@ lista de mais próximos e o registro de voo só consideram aeródromos.
 | HSI | tocar no waypoint / botão SELECT | abre a Rota |
 | HSI | tocar no avião | abre o Mapa |
 | HSI | tocar na proa | alterna rumos magnéticos / verdadeiros |
-| HSI | botões de cima / baixo | Direct-to para o waypoint anterior / seguinte |
+| HSI | botão de cima | Direct-to para o próximo waypoint da rota (dá a volta no fim) |
+| HSI | **botão de baixo** | **Emergência**: aeródromos mais próximos; tocar em um faz Direct-to imediato |
 | Mapa | `+` `-` ou botões de cima / baixo | zoom |
 | Mapa | botão SELECT | volta |
 

@@ -68,6 +68,7 @@ const scenes = [
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
+  { name: 'emergencia', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'emerg' },
   { name: 'proximos', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'near' },
   { name: 'metar', page: 'wx', sim: flying, state: route, ticks: 0, tracker: true,
     responses: { wx: { text: 'METAR SBGO 221800Z 08008KT 9999 SCT035 FEW040TCU 31/19 Q1012\nTAF SBGO 221500Z 2218/2318 09008KT 9999 SCT035 TX32/2218Z TN20/2309Z PROB30 2219/2223 TS' } } },

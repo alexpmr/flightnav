@@ -2,16 +2,6 @@
 
 Pedidos ainda não implementados, em ordem de chegada.
 
-## Atalho de emergência: aeródromos mais próximos
-
-Um botão lateral do relógio abre direto a lista dos aeródromos mais próximos, para uso em
-emergência, e tocar em um deles faz "goto" (Direct-to) imediato para lá.
-
-- A lista de mais próximos e o Direct-to já existem; falta o atalho no botão físico.
-- Hoje, escolher um aeródromo na lista o acrescenta ao fim da rota. No atalho de emergência ele
-  deve virar o waypoint ativo na hora, sem apagar a rota planejada.
-- Decidir qual botão (hoje cima/baixo trocam o waypoint e SELECT abre a Rota).
-
 ## Helipontos: retirados por enquanto
 
 Entraram na versão 0.4.0 e foram retirados a pedido na 0.4.1. A implementação está no histórico
