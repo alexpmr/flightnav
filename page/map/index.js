@@ -6,7 +6,7 @@ import { KEY_DOWN, KEY_EVENT_CLICK, KEY_SELECT, KEY_UP, onKey } from '@zos/inter
 import { back } from '@zos/router'
 import { createWidget, widget } from '@zos/ui'
 
-import { F_HELI, F_PUBLIC } from '../../lib/db.js'
+import { F_PUBLIC } from '../../lib/db.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
   getDb,
@@ -256,22 +256,14 @@ Page(
         }
       }
 
-      // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto;
-      // helipontos em âmbar, se ligados no menu
-      const list = getDb().inBox(pxToLat(oy + H, z), pxToLat(oy, z), pxToLon(ox, z), pxToLon(ox + W, z), 32, st.heli ? 0 : F_HELI)
+      // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto
+      const list = getDb().inBox(pxToLat(oy + H, z), pxToLat(oy, z), pxToLon(ox, z), pxToLon(ox + W, z), 28)
       for (let i = 0; i < list.length; i++) {
         const a = list[i]
         if (inRoute[a.id]) continue
         const x = sx(a.lo)
         const y = sy(a.la)
         const pub = (a.fl & F_PUBLIC) !== 0
-        if (a.fl & F_HELI) {
-          // heliponto: quadrado âmbar, com rótulo só no zoom mais próximo
-          c.drawRect({ x1: x - 5, y1: y - 5, x2: x + 5, y2: y + 5, color: 0x000000 })
-          c.drawRect({ x1: x - 3, y1: y - 3, x2: x + 3, y2: y + 3, color: C.amber })
-          if (z >= 10) text(x + 8, y - 10, a.id, 16, C.amber)
-          continue
-        }
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 8 : 6, color: 0x000000 })
         c.drawCircle({ center_x: x, center_y: y, radius: pub ? 6 : 4, color: pub ? C.cyan : C.grey })
         if (pub || z >= 9) text(x + 9, y - 12, a.id, pub ? 20 : 16, C.white)

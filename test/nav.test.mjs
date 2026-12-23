@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { createDb, F_HELI, F_PUBLIC } from '../lib/db.js'
+import { createDb, F_PUBLIC } from '../lib/db.js'
 import { angDiff, bearing, crossTrack, distNm, fmtDeg, fmtDist, fmtEte } from '../lib/geo.js'
 import { activate, addWpt, createTracker, emptyRoute, hasFix, pushFix, removeWpt, solve } from '../lib/nav.js'
 import { corridorTiles, keyFromFile, latToPx, lonToPx, pxToLat, pxToLon, tileBounds3857, tileFile, visibleTiles } from '../lib/tiles.js'
@@ -18,7 +18,7 @@ const SBSP = db.get(db.findIdent('SBSP'))
 const SBGO = db.get(db.findIdent('SBGO'))
 
 test('base: todos os aeródromos da ANAC, ordenados e localizáveis', () => {
-  assert.ok(db.count > 6000)
+  assert.ok(db.count > 4000)
   for (let i = 1; i < db.count; i++) assert.ok(db.get(i - 1).id < db.get(i).id)
   near(SBBR.la, -15.871, 0.01)
   near(SBBR.lo, -47.919, 0.01)
@@ -169,28 +169,4 @@ test('WMS: escolhe as cartas WAC que cobrem o tile', () => {
   // meio do Atlântico: sem carta
   const sea = visibleTiles(-20, -10, 9, 10, 10)[0]
   assert.equal(wacUrl(sea.z, sea.x, sea.y), null)
-})
-
-test('helipontos: marcados, filtráveis e depois das pistas', () => {
-  let heli = 0
-  for (let i = 0; i < db.count; i++) if (db.get(i).fl & F_HELI) heli++
-  assert.ok(heli > 1500, 'helipontos na base: ' + heli)
-  // nenhum heliponto é tratado como aeródromo público
-  for (let i = 0; i < db.count; i++) {
-    const a = db.get(i)
-    if (a.fl & F_HELI) assert.equal(a.fl & F_PUBLIC, 0)
-  }
-  // centro de São Paulo: com helipontos a lista é quase toda deles; excluindo, nenhum
-  const all = db.nearest(-23.59, -46.68, 15)
-  assert.ok(all.filter((a) => a.fl & F_HELI).length >= 10)
-  assert.ok(db.nearest(-23.59, -46.68, 15, 0, F_HELI).every((a) => !(a.fl & F_HELI)))
-  assert.ok(db.nearest(-23.59, -46.68, 15, F_HELI).every((a) => a.fl & F_HELI))
-  // no mapa as pistas vêm antes, para não serem cortadas pelo limite
-  const box = db.inBox(-23.75, -23.45, -46.85, -46.5, 500)
-  const firstHeli = box.findIndex((a) => a.fl & F_HELI)
-  assert.ok(firstHeli > 0)
-  assert.ok(box.slice(firstHeli).every((a) => a.fl & F_HELI))
-  assert.ok(db.inBox(-23.75, -23.45, -46.85, -46.5, 500, F_HELI).every((a) => !(a.fl & F_HELI)))
-  // busca por código puxa SBSP antes de qualquer heliponto
-  assert.equal(db.search('SBSP', 5)[0].id, 'SBSP')
 })

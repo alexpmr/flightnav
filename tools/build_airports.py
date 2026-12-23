@@ -2,7 +2,7 @@
 """Gera assets/common.r/raw/apt.bin a partir das listas abertas da ANAC.
 
 Entrada (data/anac/, ISO-8859-1, separador ';'):
-  AerodromosPublicos.csv, AerodromosPrivados.csv, Helipontos.csv
+  AerodromosPublicos.csv, AerodromosPrivados.csv
   https://sistemas.anac.gov.br/dadosabertos/Aerodromos/
 
 Formato do arquivo (little-endian):
@@ -12,8 +12,7 @@ Formato do arquivo (little-endian):
     6  i32      latitude  em graus * 1e6
     10 i32      longitude em graus * 1e6
     14 i16      elevação em pés
-    16 u8       flags: bit0 público, bit1 pavimentada, bit2 opera à noite,
-                         bit3 heliponto, bit4 heliponto elevado
+    16 u8       flags: bit0 público, bit1 pavimentada, bit2 opera à noite
     17 u8       cabeceira principal (01..36), 0 se desconhecida
     18 u16      comprimento da pista principal em metros
     20 char[2]  UF
@@ -76,13 +75,7 @@ def col(row, *prefixes):
 def main():
     recs = {}
     stamps = []
-    # Ordem importa: quem vem depois prevalece se o mesmo código aparecer em duas listas.
-    sources = (
-        ("Helipontos.csv", False, True),
-        ("AerodromosPrivados.csv", False, False),
-        ("AerodromosPublicos.csv", True, False),
-    )
-    for name, public, heli in sources:
+    for name, public in (("AerodromosPrivados.csv", False), ("AerodromosPublicos.csv", True)):
         stamp, rows = read(name)
         stamps.append(stamp)
         for r in rows:
@@ -105,15 +98,8 @@ def main():
             if digits:
                 rwy = int(digits) if 1 <= int(digits) <= 36 else 0
             length = int(min(num(col(r, "COMPRIMENTO 1")) or 0, 65535))
-            if heli:
-                surface = ascii_up(col(r, "SUPERFICIE"))
-                paved = any(w in surface for w in ("ASFALTO", "CONCRETO", "PAVIMENT"))
-                rwy, length = 0, 0
-            elevated = heli and "ELEVADO" in ascii_up(r.get("Tipo"))
-            flags = (
-                (1 if public else 0) | (2 if paved else 0) | (4 if night_ok else 0)
-                | (8 if heli else 0) | (16 if elevated else 0)
-            )
+            flags = (1 if public else 0) | (2 if paved else 0) | (4 if night_ok else 0)
+            # o público prevalece se o mesmo código aparecer nas duas listas
             recs[ident[:6]] = (
                 ident[:6], round(lat * 1e6), round(lon * 1e6),
                 max(-32768, min(32767, round(alt_m * 3.28084))),
@@ -131,12 +117,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(buf)
     pub = sum(1 for i in items if i[4] & 1)
-    heli = sum(1 for i in items if i[4] & 8)
-    print(
-        f"{OUT.relative_to(ROOT)}: {len(items)} registros "
-        f"({len(items) - heli} aeródromos, {pub} públicos; {heli} helipontos), "
-        f"{len(buf)} bytes, base {max(stamps)}"
-    )
+    print(f"{OUT.relative_to(ROOT)}: {len(items)} aeródromos ({pub} públicos), {len(buf)} bytes, base {max(stamps)}")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,13 @@ radial deles.
 - A base embutida precisa de um tipo de registro novo, e o mapa de um símbolo próprio.
 - O HSI já mostra o radial do waypoint ativo; com um VOR como waypoint, passa a ser o radial do VOR.
 
+## Helipontos: retirados por enquanto
+
+Entraram na versão 0.4.0 e foram retirados a pedido na 0.4.1. A implementação está no histórico
+(commit "Helipontos na base embutida"): 1.620 helipontos da lista aberta da ANAC, em âmbar na
+busca, nos mais próximos e no mapa, com opção de ocultar. Para voltar, basta reaplicar esse commit.
+Helidecks não têm coordenadas na lista da ANAC.
+
 ## Cartas WAC: adiado
 
 A pedido, a WAC fica para depois. O que existe (download pelo celular, transferência ao relógio e

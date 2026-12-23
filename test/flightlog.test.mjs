@@ -93,19 +93,10 @@ test('lista: mais recente primeiro, com limite e total de horas', () => {
   assert.equal(totalHours(list), MAX_FLIGHTS / 2)
 })
 
-test('local do voo: pista perto vence heliponto; heliponto só bem de perto', () => {
-  const pista = { id: 'SBBR', la: -15.871, lo: -47.919 }
-  const heli = { id: 'DF0061', la: -15.8278, lo: -47.8261 }
-  const db = { nearest: (la, lo, n, mask) => [mask === 8 ? heli : pista] }
+test('aeródromo só é atribuído se estiver perto', () => {
+  const db = { nearest: () => [{ id: 'SBBR', la: -15.871, lo: -47.919 }] }
   assert.equal(identNear(db, -15.88, -47.92), 'SBBR')
-  // em cima de um heliponto que fica a menos de 1 NM da pista: ainda é a pista
-  const colado = { nearest: (la, lo, n, mask) => [mask === 8 ? { id: 'DF9999', la: -15.86, lo: -47.91 } : pista] }
-  assert.equal(identNear(colado, -15.86, -47.91), 'SBBR')
-  // longe da pista, em cima do heliponto
-  const far = { nearest: (la, lo, n, mask) => [mask === 8 ? heli : { id: 'SBGO', la: -16.63, lo: -49.22 }] }
-  assert.equal(identNear(far, -15.8278, -47.8261), 'DF0061')
-  // longe da pista e a 2 NM do heliponto: nada
-  assert.equal(identNear(far, -15.861, -47.8261), '')
+  assert.equal(identNear(db, -15.6, -47.92), '')
 })
 
 test('formatação', () => {

@@ -61,9 +61,6 @@ const scenes = [
       { t0: Date.UTC(2026, 11, 19, 17, 40), t1: Date.UTC(2026, 11, 19, 19, 31), from: 'SBBR', to: 'SBUL', dist: 189.7, max: 144 },
       { t0: Date.UTC(2026, 11, 12, 11, 10), t1: Date.UTC(2026, 11, 12, 11, 52), from: 'SWUZ', to: '', dist: 61.0, max: 121 },
     ] },
-  // São Paulo: a maior concentração de helipontos
-  { name: 'mapa-helipontos', page: 'map', sim: { la: -23.59, lo: -46.68, gs: 90, trk: 40, gps: true, compass: 60 }, state: { route: [], act: 0, from: null, mag: true, zoom: 11, wac: false }, ticks: 4 },
-  { name: 'proximos-helipontos', page: 'search', sim: { la: -23.59, lo: -46.68, gs: 90, trk: 40, gps: true, compass: 60 }, state: route, ticks: 0, tracker: true, params: 'near' },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },

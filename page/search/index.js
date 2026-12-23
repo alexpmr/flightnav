@@ -3,7 +3,7 @@
 import { back } from '@zos/router'
 import { createKeyboard, createWidget, deleteKeyboard, inputType, widget } from '@zos/ui'
 
-import { F_ELEVATED, F_HELI, F_PUBLIC } from '../../lib/db.js'
+import { F_PUBLIC } from '../../lib/db.js'
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { addWpt } from '../../lib/nav.js'
 import { getDb, getState, getTracker, refBearing, saveState, screen } from '../../lib/platform.js'
@@ -50,8 +50,7 @@ Page({
     const pos = this.pos()
     if (this.mode === 'near') {
       if (!pos) return null
-      // helipontos entram na lista conforme a opção do menu; a busca por texto sempre os inclui
-      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0, getState().heli ? 0 : F_HELI)
+      return db.nearest(pos.la, pos.lo, MAX, this.onlyPublic ? F_PUBLIC : 0)
     }
     return db.search(this.query, MAX)
   },
@@ -102,18 +101,16 @@ Page({
           info = fmtDeg(b) + ' ' + fmtDist(d) + ' ' + a.uf
         }
         const pub = (a.fl & F_PUBLIC) !== 0
-        const heli = (a.fl & F_HELI) !== 0
         p.add(
-          button(x, top, w, 56, (heli ? 'H ' : '') + a.id + '  ' + info, () => {
+          button(x, top, w, 56, a.id + '  ' + info, () => {
             const st = getState()
             addWpt(st, a, this.pos())
             saveState()
             back()
-          }, { size: 24, color: pub ? C.cyan : heli ? C.amber : C.white })
+          }, { size: 24, color: pub ? C.cyan : C.white })
         )
-        const kind = heli ? (a.fl & F_ELEVATED ? 'ELEVADO - ' : 'HELIPONTO - ') : ''
-        const sub = kind + (pub ? a.city + ' - ' : '') + a.name
-        p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 32)))
+        const sub = (pub ? a.city + ' - ' : '') + a.name
+        p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
       })
     }
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))

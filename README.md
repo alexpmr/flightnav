@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.4.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.4.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -26,9 +26,9 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
   waypoint ativo, ETE, velocidade no solo, rumo para o waypoint (BRG) e radial do waypoint (R-).
 - **Rota**: destino mais quantos waypoints intermediários quiser. Tocar num waypoint faz
   Direct-to a partir da posição atual. Ao passar por um waypoint o app segue para o próximo.
-- **Aeródromos e helipontos embutidos**: 4.462 aeródromos (496 públicos e os privados
-  registrados) e 1.620 helipontos das listas abertas da ANAC, com busca por código OACI/CIAD,
-  nome ou município, e lista dos mais próximos. Funciona sem celular e sem Internet.
+- **Aeródromos embutidos**: 4.462 aeródromos das listas abertas da ANAC (496 públicos e os
+  privados registrados), com busca por código OACI/CIAD, nome ou município, e lista dos mais
+  próximos. Funciona sem celular e sem Internet.
 - **Mapa móvel** (norte verdadeiro para cima): aeródromos, rota e aeronave, com a **carta WAC**
   do DECEA de fundo.
 - **METAR/TAF** do waypoint ativo, do destino e dos aeródromos públicos mais próximos.
@@ -37,8 +37,7 @@ no relógio estão listados em [O que falta validar no relógio](#o-que-falta-va
 - **Alertas configuráveis**, com vibração e faixa na tela: troca de tanque, aproximação do
   waypoint, fora da rota e GPS perdido.
 
-Helidecks (plataformas e embarcações) não entram: a lista da ANAC não traz coordenadas, porque
-eles se movem.
+Helipontos e helidecks não entram nesta versão.
 
 ## Como usar
 
@@ -56,14 +55,6 @@ parado, usa a bússola do relógio (HDG). Em voo, o rumo no solo não é a proa 
 diferença é a correção de deriva.
 
 A tela fica acesa enquanto o HSI ou o Mapa estão abertos, o que consome bateria.
-
-### Helipontos
-
-Helipontos aparecem em âmbar: com um `H` na busca e na lista de mais próximos, e como quadrado
-no mapa (com o código só no zoom mais próximo). **Rota → Helipontos: MOSTRAR / OCULTAR** tira os
-helipontos do mapa e da lista de mais próximos; a busca por código ou nome sempre os encontra.
-No registro de voo, uma pista a até 3 NM tem preferência; sem pista por perto, vale um heliponto
-a até 1 NM.
 
 ### Alertas
 
@@ -153,7 +144,7 @@ do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógi
 
 | Dado | Fonte | Como atualizar |
 |---|---|---|
-| Aeródromos e helipontos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
+| Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
 | Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |
 | METAR/TAF | `aviationweather.gov/api/data/metar` | consultado sob demanda |
 | Declinação | World Magnetic Model 2025 (NOAA/NCEI), válido até 2030 | `lib/wmm.js` |
