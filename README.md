@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.6.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.6.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -42,7 +42,8 @@ Helipontos e helidecks não entram nesta versão.
 ### Emergência
 
 No HSI, o **botão de baixo** abre a lista dos aeródromos mais próximos da posição atual, com
-rumo, distância, comprimento e piso da pista. Tocar em um deles faz Direct-to na hora: ele entra
+rumo, distância, comprimento e piso da pista mais longa (da ANAC nos privados e do DECEA nos
+públicos). Tocar em um deles faz Direct-to na hora: ele entra
 na rota antes do waypoint ativo e o resto da rota planejada continua depois dele. O mesmo atalho
 está em **Rota → EMERGÊNCIA**. A lista usa a última posição GPS conhecida e só traz aeródromos
 (não VORs); a escolha do local de pouso continua sendo do piloto.
@@ -163,6 +164,7 @@ do Zepp OS. Serve para conferir layout; não substitui o simulador nem o relógi
 | Dado | Fonte | Como atualizar |
 |---|---|---|
 | Aeródromos | [Dados abertos da ANAC](https://sistemas.anac.gov.br/dadosabertos/Aerodromos/), listas de 2026-12-22 | substituir os CSV em `data/anac/` e rodar `npm run data` |
+| Pistas dos aeródromos públicos | Camadas `ICA:runway` e `ICA:airport` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixadas em 2026-12-23 | substituir `data/decea/pistas.json` e rodar `npm run data` |
 | VORs | Camada `ICA:vor` do [GeoAISWEB do DECEA](https://geoaisweb.decea.mil.br/), baixada em 2026-12-23 | substituir `data/decea/vor.geojson` (endereço em `tools/build_airports.py`) e rodar `npm run data` |
 | Cartas WAC | WMS do GeoAISWEB/DECEA (`geoaisweb.decea.mil.br/geoserver/ICA/wms`) | baixadas sob demanda |
 | METAR/TAF | `aviationweather.gov/api/data/metar` | consultado sob demanda |

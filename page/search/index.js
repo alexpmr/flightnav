@@ -117,7 +117,7 @@ Page({
           }, { size: 24, color: vor ? C.green : pub ? C.cyan : C.white })
         )
         // na emergência importa a pista: comprimento e piso
-        const rwy = this.emerg && a.len ? a.len + 'm ' + (a.fl & F_PAVED ? 'PAV' : 'TERRA') + ' - ' : ''
+        const rwy = this.emerg && a.len ? a.len + 'm ' + (a.fl & F_PAVED ? 'PAV' : 'NAO PAV') + ' - ' : ''
         const sub = rwy + (vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name)
         p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
       })

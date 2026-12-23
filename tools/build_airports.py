@@ -4,6 +4,9 @@
 Entrada (data/anac/, ISO-8859-1, separador ';'):
   AerodromosPublicos.csv, AerodromosPrivados.csv
   https://sistemas.anac.gov.br/dadosabertos/Aerodromos/
+Entrada (data/decea/pistas.json): pistas das camadas ICA:runway + ICA:airport do mesmo
+  GeoServer, já cruzadas, como [OACI, CIAD, designação, comprimento m, piso]. Completa os
+  aeródromos em que a lista da ANAC não traz pista (todos os públicos).
 Entrada (data/decea/vor.geojson): camada ICA:vor do GeoServer do GeoAISWEB
   https://geoaisweb.decea.mil.br/geoserver/ICA/ows?service=WFS&version=1.0.0
     &request=GetFeature&typeName=ICA:vor&outputFormat=application/json
@@ -33,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "anac"
+RWY_SRC = ROOT / "data" / "decea" / "pistas.json"
 VOR_SRC = ROOT / "data" / "decea" / "vor.geojson"
 OUT = ROOT / "assets" / "common.r" / "raw" / "apt.bin"
 REC = 64
@@ -113,6 +117,23 @@ def main():
                 flags, rwy, length, uf, ascii_up(r.get("Nome"))[:24],
                 ascii_up(col(r, "MUNICIPIO"))[:18],
             )
+    # Pistas do DECEA para quem ficou sem comprimento: vale a mais longa
+    best = {}
+    for oaci, ciad, desig, length, surface in json.loads(RWY_SRC.read_text(encoding="utf-8"))["pistas"]:
+        for key in (oaci, ciad):
+            if key and (key not in best or length > best[key][1]):
+                best[key] = (desig, length, surface)
+    filled = 0
+    for ident, rec in list(recs.items()):
+        if rec[6] or ident not in best:
+            continue
+        desig, length, surface = best[ident]
+        digits = "".join(c for c in (desig or "")[:2] if c.isdigit())
+        rwy = int(digits) if digits and 1 <= int(digits) <= 36 else 0
+        paved = surface in ("ASPH", "CONC", "CONC_ASPH")
+        flags = (rec[4] & ~2) | (2 if paved else 0)
+        recs[ident] = rec[:4] + (flags, rwy, min(length, 65535)) + rec[7:]
+        filled += 1
     # VORs: só os brasileiros (a camada traz alguns de países vizinhos)
     vors = 0
     for feat in json.loads(VOR_SRC.read_text(encoding="utf-8"))["features"]:
@@ -146,6 +167,8 @@ def main():
         f"{OUT.relative_to(ROOT)}: {len(items) - vors} aeródromos ({pub} públicos) e {vors} VORs, "
         f"{len(buf)} bytes, base {max(stamps)}"
     )
+    nolen = sum(1 for i in items if not i[4] & 8 and not i[6])
+    print(f"pistas completadas pelo DECEA: {filled}; aeródromos sem comprimento de pista: {nolen}")
 
 
 if __name__ == "__main__":

@@ -235,3 +235,21 @@ test('emergência: Direct-to entra antes do ativo e preserva a rota', () => {
   directTo(done, X, pos)
   assert.equal(done.route[done.act].id, 'XXXX')
 })
+
+test('pistas: públicos têm comprimento e piso vindos do DECEA', () => {
+  const sbbr = db.get(db.findIdent('SBBR'))
+  assert.equal(sbbr.len, 3300)
+  assert.equal(sbbr.rwy, 11)
+  assert.ok(sbbr.fl & 2)
+  assert.equal(db.get(db.findIdent('SBSP')).len, 1883)
+  let pub = 0
+  let semPista = 0
+  for (let i = 0; i < db.count; i++) {
+    const a = db.get(i)
+    if (!(a.fl & F_PUBLIC)) continue
+    pub++
+    if (!a.len) semPista++
+    else assert.ok(a.len >= 300 && a.len <= 5000, a.id + ' ' + a.len)
+  }
+  assert.ok(semPista <= 10, semPista + ' públicos sem pista de ' + pub)
+})
