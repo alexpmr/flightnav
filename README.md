@@ -161,6 +161,9 @@ O pacote sai em `dist/*.zab`. Para instalar no relógio em modo desenvolvedor:
 3. Rode `npx zeus login` e depois `npx zeus preview`, escolha o T-Rex 3 Pro e leia o QR Code
    em Perfil → seu relógio → Modo desenvolvedor.
 
+Para atualizar depois, no Windows, rode `.\atualizar.ps1` dentro da pasta do projeto: ele baixa a
+versão mais recente do GitHub, copia por cima e chama o `zeus preview`.
+
 O GitHub Actions roda os testes e gera o `.zab` como artefato a cada push.
 
 ### Prévia do layout
