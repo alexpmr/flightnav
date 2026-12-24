@@ -38,13 +38,13 @@ import {
 } from '../../lib/tiles.js'
 import { button, C, label, setText } from '../../lib/ui.js'
 
-const Z_MIN = 6
+const Z_MIN = 4 // o Brasil inteiro na tela
 const Z_MAX = 14 // cerca de 2,5 NM de lado a lado na tela
 const WAC_Z_MIN = 7
 const WAC_Z_MAX = 12 // além disso a carta 1:1.000.000 só fica borrada
 const PENDING_MS = 120000
 const DEFAULT_POS = { la: -15.8711, lo: -47.9186 } // SBBR, até haver posição ou rota
-const SCALE_STEPS = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200]
+const SCALE_STEPS = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]
 
 Page(
   BasePage({
@@ -357,7 +357,7 @@ Page(
       // aeródromos: públicos em ciano com rótulo; privados menores, rótulo só de perto;
       // VORs como anel verde
       // helipontos e fixos só de perto (são muitos) e se ligados no menu
-      const hide = (st.heli && z >= 9 ? 0 : F_HELI) | (st.fix && z >= 9 ? 0 : F_FIX)
+      const hide = (st.heli && z >= 9 ? 0 : F_HELI) | (st.fix && z >= 9 ? 0 : F_FIX) | (z >= 6 ? 0 : F_VOR) // de longe, só aeródromos
       const list = getDb().inBox(laMin, laMax, loMin, loMax, 56, hide)
       // VORs por último, para o anel não ficar escondido sob um aeródromo vizinho
       list.sort((a, b) => (a.fl & F_VOR) - (b.fl & F_VOR))
