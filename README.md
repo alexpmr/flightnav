@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.12.2. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.12.3. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -47,7 +47,7 @@ Helipontos aparecem em âmbar: com um `H` na busca e nos mais próximos, e como 
 Fixos de rota (os nomeados, de cinco letras, como `TOKIM`) aparecem na busca como `FIXO` e no
 mapa como triângulos. Os dois só são desenhados no mapa a partir do zoom 9, porque são muitos, e
 o código só aparece no zoom mais próximo. No menu da Rota, **Helipontos: MOSTRAR / OCULTAR** tira
-os helipontos do mapa e dos mais próximos (a lista de emergência só traz pistas); **Fixos no mapa** tira os fixos
+os helipontos do mapa e dos mais próximos (a lista de emergência só traz pistas); **Fixos** tira os fixos
 do mapa. A busca por código ou nome sempre encontra os dois. Fixos de procedimentos de terminal
 (como `CY006`) ficaram de fora. No registro de voo, uma pista a até 3 NM tem preferência; sem
 pista por perto, vale um heliponto a até 1 NM.
@@ -75,7 +75,7 @@ No app Zepp, na página do Flight Nav, **Configurações** abre uma tela para:
   magnéticos, helipontos, fixos e cartas WAC.
 
 A troca com o relógio acontece por Bluetooth quando se abre **Rota** ou **Rota >
-Planos de voo** no relógio (há também o botão "Sincronizar com o celular"). Vale o
+Planos de voo** no relógio (há também o botão "Sincronizar celular"). Vale o
 lado editado por último, para os planos como um todo e para as configurações como
 um todo. O celular guarda só os códigos; o relógio procura cada um na base embutida
 e avisa, nos dois lados, os que não encontrou.
@@ -162,13 +162,13 @@ O relógio não tem espaço para as 46 cartas WAC do Brasil dentro do aplicativo
 do serviço público do DECEA (GeoAISWEB) **pelo celular** e transferidas ao relógio por Bluetooth:
 
 1. No solo, com o relógio conectado ao app Zepp e o celular com Internet, monte a rota.
-2. Em **Rota → Baixar cartas WAC da rota**, o app baixa um corredor ao longo da rota nos zooms
+2. Em **Rota → Baixar WAC da rota**, o app baixa um corredor ao longo da rota nos zooms
    8 e 9 e mostra o progresso (`WAC 12/36`). Mantenha a tela do mapa aberta até terminar.
 3. Em voo, as cartas baixadas aparecem sem celular. Trechos não baixados ficam com fundo liso,
    e os aeródromos e a rota continuam aparecendo.
 
 Com o celular conectado, o mapa também busca sozinho os pedaços que faltam na área visível
-(zooms 7 a 12; o mapa vai até o zoom 14, só com o fundo vetorial). **Rota → Apagar cartas baixadas** zera o índice de cartas.
+(zooms 7 a 12; o mapa vai até o zoom 14, só com o fundo vetorial). **Rota → Apagar cartas** zera o índice de cartas.
 
 ## Compilar e instalar
 

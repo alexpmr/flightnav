@@ -7,7 +7,7 @@ import { createWidget, widget } from '@zos/ui'
 import { fmtDist } from '../../lib/geo.js'
 import { createPlan, MAX_PLANS, planDist } from '../../lib/plans.js'
 import { getPlans, getState, savePlans, screen, syncPhone, unwinding } from '../../lib/platform.js'
-import { button, C, createPool, label } from '../../lib/ui.js'
+import { button, C, createPool, ITEM_H, ITEM_SIZE, label, MENU_MARGIN } from '../../lib/ui.js'
 
 Page(
   BasePage({
@@ -57,12 +57,12 @@ Page(
     const { w: W } = screen()
     const plans = getPlans()
     const st = getState()
-    const x = Math.round(W * 0.14)
+    const x = Math.round(W * MENU_MARGIN)
     const w = W - 2 * x
     let y = 56
     const row = (h) => {
       const top = y
-      y += h + 10
+      y += h + 12
       return top
     }
 
@@ -72,15 +72,15 @@ Page(
       p.add(label(W / 2, row(60) + 30, w, 60, 22, C.grey, 'Nenhum plano guardado.'))
     }
     plans.forEach((pl, i) => {
-      const top = row(86)
-      p.add(button(x, top, w, 56, pl.name, () => this.open(i), { size: 24, color: C.cyan }))
+      const top = row(108)
+      p.add(button(x, top, w, 76, pl.name, () => this.open(i), { size: 30, radius: 26, color: C.cyan }))
       const n = pl.pts.length
       const sub = n + (n === 1 ? ' ponto' : ' pontos') + (n > 1 ? ' - ' + fmtDist(planDist(pl)) : '')
-      p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub))
+      p.add(label(W / 2, top + 92, w, 28, 20, C.grey, sub))
     })
 
     const full = plans.length >= MAX_PLANS
-    const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
+    const item = (text, fn, opts) => p.add(button(x, row(ITEM_H), w, ITEM_H, text, fn, Object.assign({ size: ITEM_SIZE, radius: 26 }, opts)))
     if (full) {
       p.add(label(W / 2, row(50) + 25, w, 50, 20, C.amber, 'Limite de ' + MAX_PLANS + ' planos.'))
     } else {
@@ -97,7 +97,7 @@ Page(
         this.open(i)
       }, { color: C.green })
     }
-    item('Sincronizar com o celular', () => this.sync(true))
+    item('Sincronizar celular', () => this.sync(true))
     if (this.note) p.add(label(W / 2, row(50) + 25, w, 50, 19, C.amber, this.note))
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))
   },

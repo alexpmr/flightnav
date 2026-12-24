@@ -82,14 +82,14 @@ Page({
     p.add(label(W / 2, row(36) + 18, w, 36, 26, this.emerg ? C.red : C.white, title))
     if (this.emerg) p.add(label(W / 2, row(26) + 13, w, 26, 18, C.grey, 'Toque para ir direto'))
     else p.add(
-      button(x, row(56), w, 56, this.query ? 'Busca: ' + this.query : 'Digitar código ou nome', () => this.openKeyboard(), {
+      button(x, row(72), w, 72, this.query ? 'Busca: ' + this.query : 'Digitar código ou nome', () => this.openKeyboard(), {
         color: C.green,
         size: 24,
       })
     )
     if (this.mode === 'near') {
       p.add(
-        button(x, row(52), w, 52, this.onlyPublic ? 'Só públicos' : 'Públicos e privados', () => {
+        button(x, row(66), w, 66, this.onlyPublic ? 'Só públicos' : 'Públicos e privados', () => {
           this.onlyPublic = !this.onlyPublic
           this.render()
         }, { size: 22 })
@@ -104,7 +104,7 @@ Page({
       p.add(label(W / 2, row(50) + 25, w, 50, 22, C.grey, msg))
     } else {
       list.forEach((a) => {
-        const top = row(86)
+        const top = row(104)
         let info = a.uf
         if (pos) {
           const d = distNm(pos.la, pos.lo, a.la, a.lo)
@@ -116,7 +116,7 @@ Page({
         const heli = (a.fl & F_HELI) !== 0
         const fix = (a.fl & F_FIX) !== 0
         p.add(
-          button(x, top, w, 56, (vor ? 'VOR ' : heli ? 'H ' : fix ? 'FIXO ' : '') + a.id + '  ' + info, () => {
+          button(x, top, w, 74, (vor ? 'VOR ' : heli ? 'H ' : fix ? 'FIXO ' : '') + a.id + '  ' + info, () => {
             const st = getState()
             const plan = this.planIndex >= 0 ? getPlans()[this.planIndex] : null
             if (plan) {
@@ -134,7 +134,7 @@ Page({
         const rwy = this.emerg && a.len ? a.len + 'm ' + (a.fl & F_PAVED ? 'PAV' : 'NAO PAV') + ' - ' : ''
         const kind = heli ? (a.fl & F_ELEVATED ? 'ELEVADO - ' : 'HELIPONTO - ') : ''
         const sub = fix ? 'Fixo de rota' : rwy + kind + (vor ? a.freq.toFixed(2) + ' MHz - ' + a.name : (pub ? a.city + ' - ' : '') + a.name)
-        p.add(label(W / 2, top + 71, w, 26, 18, C.grey, sub.slice(0, 30)))
+        p.add(label(W / 2, top + 88, w, 26, 19, C.grey, sub.slice(0, 30)))
       })
     }
     p.add(createWidget(widget.FILL_RECT, { x: 0, y: y, w: W, h: 90, color: C.bg }))

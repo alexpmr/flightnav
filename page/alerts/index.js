@@ -29,11 +29,11 @@ Page({
     }
     const off = (v, unit) => (v ? v + unit : 'DESLIGADO')
     const item = (title, value, on, hint, change) => {
-      p.add(button(x, row(58), w, 58, title + ': ' + value, () => {
+      p.add(button(x, row(76), w, 76, title + ': ' + value, () => {
         change()
         saveState()
         this.render()
-      }, { size: 24, color: on ? C.amber : C.grey }))
+      }, { size: 26, radius: 26, color: on ? C.amber : C.grey }))
       p.add(label(W / 2, row(24) + 12, w, 24, 17, C.grey, hint))
     }
 

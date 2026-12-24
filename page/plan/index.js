@@ -7,7 +7,7 @@ import { createKeyboard, createWidget, deleteKeyboard, inputType, widget } from 
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { deletePlan, MAX_PTS, movePointUp, openPlan, planDist, removePoint, renamePlan, reversePlan } from '../../lib/plans.js'
 import { getPlans, getState, getTracker, goHome, refBearing, savePlans, saveState, screen, unwinding } from '../../lib/platform.js'
-import { button, C, createPool, label } from '../../lib/ui.js'
+import { button, C, createPool, ITEM_H, ITEM_SIZE, label, MENU_MARGIN } from '../../lib/ui.js'
 
 Page({
   onInit(params) {
@@ -64,12 +64,12 @@ Page({
     p.clear()
     const { w: W } = screen()
     const pl = this.plan()
-    const x = Math.round(W * 0.14)
+    const x = Math.round(W * MENU_MARGIN)
     const w = W - 2 * x
     let y = 52
     const row = (h) => {
       const top = y
-      y += h + 10
+      y += h + 12
       return top
     }
     if (!pl) {
@@ -81,7 +81,7 @@ Page({
       this.confirmDelete = false
       this.render()
     }
-    const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
+    const item = (text, fn, opts) => p.add(button(x, row(ITEM_H), w, ITEM_H, text, fn, Object.assign({ size: ITEM_SIZE, radius: 26 }, opts)))
 
     p.add(label(W / 2, row(36) + 18, w, 36, 26, C.cyan, pl.name))
     const n = pl.pts.length
@@ -100,15 +100,15 @@ Page({
     // pontos: toque na seta para subir, no X para tirar
     const mag = (t, la, lo) => refBearing(t, la, lo)
     pl.pts.forEach((wp, i) => {
-      const top = row(60)
+      const top = row(76)
       let info = ''
       if (i > 0) {
         const a = pl.pts[i - 1]
         info = '  ' + fmtDeg(mag(bearing(a.la, a.lo, wp.la, wp.lo), a.la, a.lo)) + ' ' + fmtDist(distNm(a.la, a.lo, wp.la, wp.lo))
       }
-      p.add(label(x + (w - 128) / 2, top + 30, w - 128, 60, 20, C.white, i + 1 + ' ' + wp.id + info))
-      if (i > 0) p.add(button(x + w - 120, top, 56, 60, '^', () => (movePointUp(pl, i), save()), { size: 26 }))
-      p.add(button(x + w - 58, top, 58, 60, 'X', () => (removePoint(pl, i), save()), { bg: C.btnWarn, size: 24 }))
+      p.add(label(x + (w - 156) / 2, top + 38, w - 156, 76, 23, C.white, i + 1 + ' ' + wp.id + info))
+      if (i > 0) p.add(button(x + w - 150, top, 72, 76, '^', () => (movePointUp(pl, i), save()), { size: 32 }))
+      p.add(button(x + w - 72, top, 72, 76, 'X', () => (removePoint(pl, i), save()), { bg: C.btnWarn, size: 30 }))
     })
 
     if (n < MAX_PTS) {
@@ -116,7 +116,7 @@ Page({
     }
     if (n > 1) item('Inverter', () => (reversePlan(pl), save()))
     item('Renomear', () => this.rename())
-    item(this.confirmDelete ? 'Toque de novo para apagar' : 'Apagar plano', () => {
+    item(this.confirmDelete ? 'Confirmar: apagar' : 'Apagar plano', () => {
       if (!this.confirmDelete) {
         this.confirmDelete = true
         this.render()

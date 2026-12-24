@@ -7,7 +7,7 @@ import { createWidget, widget } from '@zos/ui'
 import { bearing, distNm, fmtDeg, fmtDist } from '../../lib/geo.js'
 import { activate, clearRoute, removeWpt, reverseRoute } from '../../lib/nav.js'
 import { clearTiles, getState, getTracker, refBearing, saveState, screen, syncPhone, unwinding } from '../../lib/platform.js'
-import { button, C, createPool, label } from '../../lib/ui.js'
+import { button, C, createPool, ITEM_H, ITEM_SIZE, label, MENU_MARGIN } from '../../lib/ui.js'
 
 Page(
   BasePage({
@@ -51,12 +51,12 @@ Page(
     const { w: W } = screen()
     const st = getState()
     const pos = this.pos()
-    const x = Math.round(W * 0.14)
+    const x = Math.round(W * MENU_MARGIN)
     const w = W - 2 * x
     let y = 56
     const row = (h) => {
       const top = y
-      y += h + 10
+      y += h + 12
       return top
     }
 
@@ -67,7 +67,7 @@ Page(
     }
 
     st.route.forEach((wp, i) => {
-      const top = row(64)
+      const top = row(78)
       const from = i === 0 ? pos : st.route[i - 1]
       let info = ''
       if (from) {
@@ -77,32 +77,32 @@ Page(
       }
       const active = i === st.act
       p.add(
-        button(x, top, w - 72, 64, (active ? '> ' : '') + wp.id + info, () => {
+        button(x, top, w - 86, 78, (active ? '> ' : '') + wp.id + info, () => {
           activate(st, i, this.pos())
           saveState()
           back()
-        }, { size: 24, color: active ? C.magenta : C.white })
+        }, { size: 27, radius: 26, color: active ? C.magenta : C.white })
       )
       p.add(
-        button(x + w - 64, top, 64, 64, 'X', () => {
+        button(x + w - 78, top, 78, 78, 'X', () => {
           removeWpt(st, i, this.pos())
           saveState()
           this.render()
-        }, { bg: C.btnWarn, size: 24 })
+        }, { bg: C.btnWarn, size: 30 })
       )
     })
 
-    const item = (text, fn, opts) => p.add(button(x, row(60), w, 60, text, fn, opts))
+    const item = (text, fn, opts) => p.add(button(x, row(ITEM_H), w, ITEM_H, text, fn, Object.assign({ size: ITEM_SIZE, radius: 26 }, opts)))
     item('+ Adicionar ponto', () => push({ url: 'page/search/index', params: 'search' }), { color: C.green })
     item('Planos de voo', () => push({ url: 'page/plans/index' }), { color: C.cyan })
     item('Mais próximos', () => push({ url: 'page/search/index', params: 'near' }))
-    item('EMERGÊNCIA: ir ao mais próximo', () => push({ url: 'page/search/index', params: 'emerg' }), { color: C.red })
+    item('EMERGÊNCIA', () => push({ url: 'page/search/index', params: 'emerg' }), { color: C.red })
     item('Mapa', () => push({ url: 'page/map/index' }))
     item('METAR / TAF', () => push({ url: 'page/wx/index' }))
     item('Alertas', () => push({ url: 'page/alerts/index' }))
     item('Registro de voo', () => push({ url: 'page/log/index' }))
     if (st.route.length) {
-      item('Baixar cartas WAC da rota', () => push({ url: 'page/map/index', params: 'download' }))
+      item('Baixar WAC da rota', () => push({ url: 'page/map/index', params: 'download' }))
     }
     if (st.route.length > 1) {
       item('Inverter rota', () => {
@@ -121,17 +121,17 @@ Page(
       saveState()
       this.render()
     })
-    item('Fixos no mapa: ' + (st.fix ? 'MOSTRAR' : 'OCULTAR'), () => {
+    item('Fixos: ' + (st.fix ? 'MOSTRAR' : 'OCULTAR'), () => {
       st.fix = !st.fix
       saveState()
       this.render()
     })
-    item('Cartas WAC: ' + (st.wac ? 'LIGADAS' : 'DESLIGADAS'), () => {
+    item('WAC: ' + (st.wac ? 'LIGADAS' : 'DESLIGADAS'), () => {
       st.wac = !st.wac
       saveState()
       this.render()
     })
-    item('Apagar cartas baixadas', () => {
+    item('Apagar cartas', () => {
       clearTiles()
       this.render()
     }, { bg: C.btnWarn })

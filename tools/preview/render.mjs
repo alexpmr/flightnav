@@ -107,6 +107,7 @@ const scenes = [
   { name: 'plano-fim', page: 'plan', sim: flying, state: route, ticks: 0, tracker: true, plans: demoPlans, params: '0', scroll: 330 },
   { name: 'sobre', page: 'about', sim: flying, state: route, ticks: 0 },
   { name: 'sobre-fim', page: 'about', sim: flying, state: route, ticks: 0, scroll: 380 },
+  { name: 'rota-meio', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'rota', page: 'route', sim: flying, state: route, ticks: 0, tracker: true },
   { name: 'rota-fim', page: 'route', sim: flying, state: route, ticks: 0, tracker: true, scroll: 420 },
   { name: 'busca', page: 'search', sim: flying, state: route, ticks: 0, tracker: true, params: 'search', keyboard: 'UBERL' },
