@@ -66,6 +66,15 @@ Page(
       this.W = W
       this.H = H
       this.canvas = createWidget(widget.CANVAS, { x: 0, y: 0, w: W, h: H })
+      // A aeronave é uma imagem por cima do mapa: mexe e gira a cada segundo sem
+      // redesenhar o mapa, que só é refeito quando a vista muda de verdade.
+      this.planeSize = Math.round((64 * W) / 480)
+      this.plane = createWidget(widget.IMG, {
+        x: 0, y: 0, w: this.planeSize, h: this.planeSize, pos_x: 0, pos_y: 0,
+        center_x: this.planeSize / 2, center_y: this.planeSize / 2, angle: 0, src: 'plane_map.png',
+      })
+      this.plane.setProperty(prop.VISIBLE, false)
+      this.noGps = label(W / 2, 90, 160, 28, 20, C.red, '')
       this.status = label(W / 2, 46, 260, 30, 20, C.amber, '')
       button(34, Math.round(H / 2 - 66), 56, 56, '+', () => this.zoom(1), { size: 34 })
       button(34, Math.round(H / 2 + 10), 56, 56, '-', () => this.zoom(-1), { size: 34 })
@@ -127,12 +136,13 @@ Page(
     dragStart(e) {
       const z = getState().zoom
       const c = this.center()
-      this.drag = { x: e.x, y: e.y, px: lonToPx(c.lo, z), py: latToPx(c.la, z), z, t: 0, moved: false }
+      this.drag = { x: e.x, y: e.y, px: lonToPx(c.lo, z), py: latToPx(c.la, z), z, t: 0, moved: false, seen: Date.now() }
     },
 
     dragMove(e) {
       const d = this.drag
       if (!d || d.z !== getState().zoom) return
+      d.seen = Date.now()
       const dx = e.x - d.x
       const dy = e.y - d.y
       if (!d.moved && Math.abs(dx) < 8 && Math.abs(dy) < 8) return // toque, não arrasto
@@ -151,6 +161,9 @@ Page(
 
     /** Desloca o desenho pronto do mapa, sem redesenhar. */
     shift(dx, dy) {
+      this.offX = dx
+      this.offY = dy
+      if (this.plane) this.placePlane()
       try {
         this.canvas.setProperty(prop.MORE, { x: dx, y: dy, w: this.W, h: this.H })
       } catch (e) {}
@@ -245,10 +258,46 @@ Page(
       if (sol && sol.sequenced) saveState()
       this.banner.update(getState().al, { now, gpsOk: this.gpsOk, gs: tr.gs, sol })
       tickLog(now, this.gpsOk)
-      // Redesenho periódico: nunca mais que 1/5 do tempo desenhando. Com o mapa
-      // arrastado ou baixando cartas, não há pressa.
-      const gap = Math.max(this.pan || this.dl ? 6000 : 2000, (this.cost || 0) * 5)
-      if (!this.drag && (now - (this.drawnAt || 0) >= gap || (this.dirty && now - (this.drawnAt || 0) >= Math.max(3000, (this.cost || 0) * 3)))) this.draw()
+      // arrasto que ficou preso (o dedo soltou fora do mapa): encerra sozinho
+      if (this.drag && now - this.drag.seen > 700) this.dragEnd()
+      // O mapa só é refeito quando precisa; a aeronave anda por cima dele.
+      const since = now - (this.drawnAt || 0)
+      const wait = Math.max(1500, (this.cost || 0) * 3)
+      if (!this.drag && since >= wait && (this.stale() || this.dirty)) this.draw()
+      else if (!this.drag) this.placePlane()
+    },
+
+    /** Põe a imagem da aeronave no lugar dela sobre o mapa já desenhado. */
+    placePlane() {
+      const tr = getTracker()
+      const v = this.view
+      const S = this.planeSize
+      let show = false
+      if (v && tr.la != null) {
+        const x = Math.round(lonToPx(tr.lo, v.z) - v.ox + (this.offX || 0))
+        const y = Math.round(latToPx(tr.la, v.z) - v.oy + (this.offY || 0))
+        if (x > -S && x < this.W + S && y > -S && y < this.H + S) {
+          show = true
+          this.plane.setProperty(prop.MORE, {
+            x: x - S / 2, y: y - S / 2, w: S, h: S, pos_x: 0, pos_y: 0, center_x: S / 2, center_y: S / 2, angle: Math.round(tr.trk || 0), src: 'plane_map.png',
+          })
+        }
+      }
+      this.plane.setProperty(prop.VISIBLE, show)
+      setText(this.noGps, this.gpsOk || this.dl ? '' : 'SEM GPS')
+    },
+
+    /** O mapa desenhado ainda serve? Não, se a aeronave se afastou do centro ou a rota/opções mudaram. */
+    stale() {
+      const v = this.view
+      const st = getState()
+      const tr = getTracker()
+      if (!v) return true
+      if (v.key !== st.act + ':' + st.route.length + ':' + (st.wac ? 1 : 0) + (st.awy ? 1 : 0) + (st.heli ? 1 : 0) + (st.fix ? 1 : 0)) return true
+      if (this.pan || tr.la == null) return false
+      const dx = lonToPx(tr.lo, v.z) - v.ox - this.W / 2
+      const dy = latToPx(tr.la, v.z) - v.oy - this.H / 2
+      return Math.abs(dx) > 36 || Math.abs(dy) > 36
     },
 
     center() {
@@ -436,20 +485,8 @@ Page(
         }
       }
 
-      // aeronave no centro, apontando para o rumo no solo
-      if (tr.la != null) {
-        const ang = ((tr.trk || 0) * Math.PI) / 180
-        const cs = Math.cos(ang)
-        const sn = Math.sin(ang)
-        const px = sx(tr.lo)
-        const py = sy(tr.la)
-        const shape = [[0, -20], [5, -6], [20, 4], [20, 9], [5, 5], [4, 14], [9, 18], [-9, 18], [-4, 14], [-5, 5], [-20, 9], [-20, 4], [-5, -6]]
-        const pts = shape.map((p) => ({ x: Math.round(px + p[0] * cs - p[1] * sn), y: Math.round(py + p[0] * sn + p[1] * cs) }))
-        // contorno preto, para a aeronave aparecer também sobre a carta clara
-        const edge = shape.map((p) => ({ x: Math.round(px + (p[0] * cs - p[1] * sn) * 1.25), y: Math.round(py + 1 + (p[0] * sn + p[1] * cs) * 1.25) }))
-        c.drawPoly({ data_array: edge, color: 0x000000 })
-        c.drawPoly({ data_array: pts, color: this.gpsOk ? C.white : C.red })
-      }
+      this.view = { ox, oy, z, key: st.act + ':' + st.route.length + ':' + (st.wac ? 1 : 0) + (st.awy ? 1 : 0) + (st.heli ? 1 : 0) + (st.fix ? 1 : 0) }
+      this.placePlane()
 
       // escala
       const npp = nmPerPx(ctr.la, z)
@@ -464,7 +501,6 @@ Page(
       c.setPaint({ color: C.white, line_width: 3 })
       c.drawLine({ x1: bx, y1: by, x2: bx + len, y2: by, color: C.white })
       c.drawText({ x: Math.round(W / 2 - 26), y: by - 30, text: step + 'NM', text_size: 20, color: C.white })
-      if (!this.gpsOk && !this.dl) c.drawText({ x: Math.round(W / 2 - 44), y: 76, text: 'SEM GPS', text_size: 20, color: C.red })
       this.drawnAt = Date.now()
       this.cost = this.drawnAt - t0 // quanto custou, para espaçar os próximos
       // tempos do desenho, em ms: fundo / cartas / resto (diagnóstico de lentidão)

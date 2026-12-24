@@ -104,6 +104,22 @@ def plane(name="plane.png", size=72, color=WHITE):
     img.resize((size, size), Image.LANCZOS).save(OUT / name, optimize=True)
 
 
+def plane_map():
+    """Aeronave do mapa: branca com contorno preto, com folga para girar sem cortar."""
+    size, body = 64, 46
+    k = size * K
+    img = Image.new("RGBA", (k, k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    shape = [(36, 4), (41, 14), (41, 28), (68, 40), (68, 47), (41, 42), (40, 58), (50, 64), (50, 68),
+             (36, 66), (22, 68), (22, 64), (32, 58), (31, 42), (4, 47), (4, 40), (31, 28), (31, 14)]
+    u = body * K / 72
+    off = (k - body * K) / 2
+    pts = [(off + x * u, off + y * u) for x, y in shape]
+    d.line(pts + [pts[0]], fill=(0, 0, 0, 255), width=7 * K, joint="curve")
+    d.polygon(pts, fill=WHITE)
+    img.resize((size, size), Image.LANCZOS).save(OUT / "plane_map.png", optimize=True)
+
+
 def icon():
     k = 248 * K
     img = Image.new("RGBA", (k, k), (0, 0, 0, 0))
@@ -165,6 +181,7 @@ if __name__ == "__main__":
     cdi_bar()
     cdi_dots()
     plane()
+    plane_map()
     icon()
     splash()
     print("imagens geradas em", OUT.relative_to(ROOT))
