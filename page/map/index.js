@@ -10,6 +10,7 @@ import { L_STATE } from '../../lib/basemap.js'
 import { F_FIX, F_HELI, F_PUBLIC, F_VOR } from '../../lib/db.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
+  getAirways,
   getBasemap,
   getDb,
   getState,
@@ -40,6 +41,10 @@ import { button, C, label, setText } from '../../lib/ui.js'
 
 const Z_MIN = 4 // o Brasil inteiro na tela
 const Z_MAX = 14 // cerca de 2,5 NM de lado a lado na tela
+const AWY_Z_MIN = 7 // aerovias só de perto: de longe viram um emaranhado
+const AWY_COLOR = 0x5f7fe0 // RNAV
+const AWY_COLOR_CONV = 0x8a8fa0 // convencional
+const AWY_COLOR_TEXT = 0x9db4ff
 const WAC_Z_MIN = 7
 const WAC_Z_MAX = 12 // além disso a carta 1:1.000.000 só fica borrada
 const PENDING_MS = 120000
@@ -337,6 +342,26 @@ Page(
         boxes.push([x, y, w, size])
         if (chart) c.drawRect({ x1: x - 3, y1: y + 1, x2: Math.round(x + w + 3), y2: y + size + 5, color: 0x000000 })
         c.drawText({ x, y, text: str, text_size: size, color })
+      }
+
+      // aerovias de baixa: linhas finas com o nome no meio do trecho
+      const awy = st.awy && z >= AWY_Z_MIN ? getAirways() : null
+      if (awy) {
+        c.setPaint({ color: AWY_COLOR, line_width: 2 })
+        const names = []
+        awy.segments(laMin, laMax, loMin, loMax, (s) => {
+          const x1 = sx(s.lo1)
+          const y1 = sy(s.la1)
+          const x2 = sx(s.lo2)
+          const y2 = sy(s.la2)
+          c.drawLine({ x1, y1, x2, y2, color: s.conv ? AWY_COLOR_CONV : AWY_COLOR })
+          const mx = (x1 + x2) >> 1
+          const my = (y1 + y2) >> 1
+          if (z >= 8 && Math.abs(x2 - x1) + Math.abs(y2 - y1) > 90 && mx > 40 && mx < W - 60 && my > 40 && my < H - 70) {
+            names.push([mx, my, z >= 10 && s.fl ? s.name + ' FL' + (s.fl < 100 ? '0' : '') + s.fl : s.name])
+          }
+        })
+        for (let i = 0; i < names.length; i++) text(names[i][0] + 4, names[i][1] - 9, names[i][2], 16, AWY_COLOR_TEXT)
       }
 
       // rota: pernas futuras em branco, perna ativa em magenta

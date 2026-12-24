@@ -38,6 +38,7 @@ for (const f of readdirSync(assetDir)) {
 }
 const apt = readFileSync(join(assetDir, 'raw', 'apt.bin')).toString('base64')
 const mapBin = readFileSync(join(assetDir, 'raw', 'map.bin')).toString('base64')
+const awyBin = readFileSync(join(assetDir, 'raw', 'awy.bin')).toString('base64')
 
 // Cartas WAC já baixadas (opcional): WAC_TILES=<pasta com w_z_x_y.png> simula o cache do relógio
 const wacTiles = {}
@@ -94,6 +95,8 @@ const scenes = [
   // litoral: Rio de Janeiro, zoom afastado e aproximado
   { name: 'mapa-fundo', page: 'map', sim: { la: -22.6, lo: -43.4, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 7, wac: false }, ticks: 4 },
   { name: 'mapa-zoom-min', page: 'map', sim: { la: -15.86, lo: -47.93, gs: 90, trk: 110, gps: true, compass: 110 }, state: { route: [{ id: 'SBBR', la: -15.8711, lo: -47.9186 }, { id: 'SBGL', la: -22.81, lo: -43.25 }], act: 1, from: null, mag: true, zoom: 4, wac: false }, ticks: 4 },
+  { name: 'mapa-aerovias', page: 'map', sim: { la: -16.3, lo: -48.6, gs: 120, trk: 200, gps: true, compass: 200 }, state: { route: [{ id: 'SBBR', la: -15.8711, lo: -47.9186 }, { id: 'SBGO', la: -16.632, lo: -49.2207 }], act: 1, from: null, mag: true, zoom: 8, wac: false }, ticks: 4 },
+  { name: 'mapa-aerovias-perto', page: 'map', sim: { la: -16.3, lo: -48.6, gs: 120, trk: 200, gps: true, compass: 200 }, state: { route: [{ id: 'SBBR', la: -15.8711, lo: -47.9186 }, { id: 'SBGO', la: -16.632, lo: -49.2207 }], act: 1, from: null, mag: true, zoom: 10, wac: false }, ticks: 4 },
   { name: 'mapa-zoom-max', page: 'map', sim: { la: -15.86, lo: -47.93, gs: 90, trk: 110, gps: true, compass: 110 }, state: { route: [{ id: 'SBBR', la: -15.8711, lo: -47.9186 }], act: 0, from: null, mag: true, zoom: 14, wac: false }, ticks: 4 },
   { name: 'mapa-fundo-perto', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: false }, ticks: 4 },
   { name: 'mapa-wac-rio', page: 'map', sim: { la: -22.85, lo: -43.2, gs: 120, trk: 70, gps: true, compass: 70 }, state: { route: [], act: 0, from: null, mag: true, zoom: 9, wac: true }, ticks: 4 },
@@ -127,7 +130,7 @@ for (const sc of scenes) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.setContent(`<body style="margin:0;background:#222"><canvas id="c" width="${size}" height="${size}"></canvas></body>`)
-  await page.evaluate(async ({ sc, images, apt, mapBin, wacTiles, size }) => {
+  await page.evaluate(async ({ sc, images, apt, mapBin, awyBin, wacTiles, size }) => {
     // relógio virtual: cada tick avança 1 s
     let now = 1797984000000
     Date.now = () => now
@@ -147,7 +150,8 @@ for (const sc of scenes) {
     window.__KEYBOARD_TEXT = sc.keyboard || ''
     const bin = Uint8Array.from(atob(apt), (c) => c.charCodeAt(0))
     const mbin = Uint8Array.from(atob(mapBin), (c) => c.charCodeAt(0))
-    window.__FILES = { 'raw/apt.bin': bin.buffer, 'raw/map.bin': mbin.buffer }
+    const abin = Uint8Array.from(atob(awyBin), (c) => c.charCodeAt(0))
+    window.__FILES = { 'raw/apt.bin': bin.buffer, 'raw/map.bin': mbin.buffer, 'raw/awy.bin': abin.buffer }
     window.__IMAGES = {}
     await Promise.all(Object.keys(images).map((k) => new Promise((ok) => {
       const im = new Image()
@@ -167,7 +171,7 @@ for (const sc of scenes) {
     if (sc.tracker) g.tracker = { fixes: [], la: sc.sim.la, lo: sc.sim.lo, t: now, gs: sc.sim.gs, trk: sc.sim.trk }
     window.getApp = () => ({ _options: { globalData: g } })
     window.Page = (o) => { window.__PAGE = o }
-  }, { sc, images, apt, mapBin, wacTiles, size })
+  }, { sc, images, apt, mapBin, awyBin, wacTiles, size })
   await page.addScriptTag({ content: await bundle(sc.page) })
   await page.evaluate(async ({ sc, size }) => {
     const p = window.__PAGE

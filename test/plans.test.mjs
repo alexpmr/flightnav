@@ -131,9 +131,30 @@ test('celular: vale o lado editado por último; configurações são validadas',
   assert.deepEqual(parseDoc('lixo', { ts: 0 }), { ts: 0 })
   assert.deepEqual(parseDoc('{"ts":5,"list":[]}', null), { ts: 5, list: [] })
 
-  const st = { al: { fuel: 30, wpt: 2, xte: 0, gps: false }, mag: false, heli: true, fix: true, wac: false }
-  assert.deepEqual(cfgOf(st), { fuel: 30, wpt: 2, xte: 0, gps: false, mag: false, heli: true, fix: true, wac: false })
-  assert.deepEqual(cleanCfg({ fuel: '45', wpt: 7, xte: 'x', gps: 0 }), { fuel: 45, wpt: 5, xte: 0, gps: false, mag: true, heli: true, fix: true, wac: true })
-  applyCfg(st, { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, wac: true })
-  assert.deepEqual(cfgOf(st), { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, wac: true })
+  const st = { al: { fuel: 30, wpt: 2, xte: 0, gps: false }, mag: false, heli: true, fix: true, awy: false, wac: false }
+  assert.deepEqual(cfgOf(st), { fuel: 30, wpt: 2, xte: 0, gps: false, mag: false, heli: true, fix: true, awy: false, wac: false })
+  assert.deepEqual(cleanCfg({ fuel: '45', wpt: 7, xte: 'x', gps: 0 }), { fuel: 45, wpt: 5, xte: 0, gps: false, mag: true, heli: true, fix: true, awy: true, wac: true })
+  applyCfg(st, { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, awy: true, wac: true })
+  assert.deepEqual(cfgOf(st), { fuel: 15, wpt: 10, xte: 2, gps: true, mag: true, heli: false, fix: false, awy: true, wac: true })
+})
+
+test('aerovias de baixa embutidas: leitura e recorte por área', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { createAirways } = await import('../lib/airways.js')
+  const { AWY_INFO } = await import('../lib/awyinfo.js')
+  const buf = readFileSync(new URL('../assets/common.r/raw/awy.bin', import.meta.url))
+  const awy = createAirways(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+  assert.equal(awy.count, AWY_INFO.trechos)
+  assert.ok(awy.count > 500)
+  const all = []
+  awy.segments(-40, 12, -80, -25, (s) => all.push(s))
+  assert.equal(all.length, awy.count)
+  assert.equal(new Set(all.map((s) => s.name)).size, AWY_INFO.aerovias)
+  assert.ok(all.every((s) => /^[A-Z]{1,2}\d{1,3}[A-Z]?$/.test(s.name)), 'nomes de aerovia')
+  assert.ok(all.every((s) => s.la1 > -40 && s.la1 < 12 && s.lo1 > -80 && s.lo1 < -25))
+  assert.ok(all.some((s) => s.conv) && all.some((s) => !s.conv))
+  // só os trechos perto de Brasília
+  const near = []
+  awy.segments(-16.5, -15.5, -48.5, -47.5, (s) => near.push(s))
+  assert.ok(near.length > 0 && near.length < 60)
 })

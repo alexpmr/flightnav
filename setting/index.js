@@ -133,6 +133,7 @@ AppSettingsPage({
         flag('mag', 'Rumos magnéticos (desligado: verdadeiros)'),
         flag('heli', 'Mostrar helipontos'),
         flag('fix', 'Mostrar fixos no mapa'),
+        flag('awy', 'Mostrar aerovias de baixa'),
         flag('wac', 'Cartas WAC no mapa'),
       ])
     )

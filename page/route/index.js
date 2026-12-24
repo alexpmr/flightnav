@@ -126,6 +126,11 @@ Page(
       saveState()
       this.render()
     })
+    item('Aerovias: ' + (st.awy ? 'MOSTRAR' : 'OCULTAR'), () => {
+      st.awy = !st.awy
+      saveState()
+      this.render()
+    })
     item('WAC: ' + (st.wac ? 'LIGADAS' : 'DESLIGADAS'), () => {
       st.wac = !st.wac
       saveState()

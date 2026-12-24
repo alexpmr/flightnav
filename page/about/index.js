@@ -2,6 +2,7 @@
 
 import { createWidget, widget } from '@zos/ui'
 
+import { AWY_INFO } from '../../lib/awyinfo.js'
 import { DB_INFO } from '../../lib/dbinfo.js'
 import { screen } from '../../lib/platform.js'
 import { C, createPool, label } from '../../lib/ui.js'
@@ -39,11 +40,15 @@ Page({
     line(num(DB_INFO.helipontos) + ' helipontos', 24, C.white)
     line(num(DB_INFO.vors) + ' VORs', 24, C.white)
     line(num(DB_INFO.fixos) + ' fixos de rota', 24, C.white)
+    line(AWY_INFO.aerovias + ' aerovias de baixa', 24, C.white)
+    line('(' + num(AWY_INFO.trechos) + ' trechos)', 18, C.grey, 24)
     y += 10
     line('ATUALIZAÇÃO DOS DADOS', 20, C.magenta, 28)
     line('DECEA: ' + date(DB_INFO.deceaEmenda), 24, C.white)
     line('emenda dos VORs, fixos e pistas', 18, C.grey, 24)
     line('baixados em ' + date(DB_INFO.deceaBaixado), 18, C.grey, 24)
+    line('Aerovias: ' + date(AWY_INFO.emenda), 24, C.white)
+    line('emenda do DECEA', 18, C.grey, 24)
     line('ANAC: ' + date(DB_INFO.anac), 24, C.white)
     line('aeródromos e helipontos', 18, C.grey, 24)
     y += 10

@@ -6,6 +6,7 @@ App(
     globalData: {
       db: null,
       basemap: null,
+      airways: null,
       plans: null,
       goHome: false,
       tracker: null,

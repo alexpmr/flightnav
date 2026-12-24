@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.12.5. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.13.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -64,6 +64,15 @@ até 40 pontos (aeródromos, helipontos, VORs e fixos).
   (acha a perna mais próxima da posição atual e segue para o fim dela). Abrir
   substitui a rota em uso e volta ao HSI; o plano guardado não é alterado.
 - **Apagar**: dois toques, para não apagar sem querer.
+
+## Aerovias de baixa (carta vetorial)
+
+O mapa desenha as aerovias do espaço aéreo inferior como linhas, a partir do zoom 7:
+azuis as RNAV, cinzas as convencionais, com o nome no meio de cada trecho e, de perto
+(zoom 10 em diante), o nível mínimo. Junto com os VORs e os fixos, forma uma carta de
+baixa vetorial, embutida no relógio e sem depender do celular. **Rota → Aerovias:
+MOSTRAR / OCULTAR** liga e desliga. Fonte: DECEA, camada `vw_aerovia_baixa_v2`
+(`tools/build_airways.py` gera `awy.bin`).
 
 ## Programar pelo celular
 
