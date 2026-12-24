@@ -277,7 +277,13 @@ Page(
       const laMax = pxToLat(oy, z)
       const loMin = pxToLon(ox, z)
       const loMax = pxToLon(ox + W, z)
-      const base = getBasemap()
+      // cartas WAC visíveis: se cobrem a tela inteira, o fundo vetorial é dispensado
+      const wacOn = st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX
+      const vis = wacOn ? visibleTiles(ctr.la, ctr.lo, z, W, H) : []
+      const have = getTiles()
+      let covered = vis.length > 0
+      for (let i = 0; i < vis.length; i++) if (have[tileKey(vis[i].z, vis[i].x, vis[i].y)] !== 1) covered = false
+      const base = covered ? null : getBasemap()
       if (base) {
         const colors = [0x5b86b0, 0xa39a5c, 0x46586b, 0x1d4f80]
         let last = -1
@@ -290,8 +296,8 @@ Page(
           for (let i = 1; i < n; i++) {
             const x = sx(lon(i))
             const y = sy(lat(i))
-            // pula pontos a menos de 3 px do anterior, menos o último do trecho
-            if (i < n - 1 && Math.abs(x - px) < 3 && Math.abs(y - py) < 3) continue
+            // pula pontos a menos de 6 px do anterior, menos o último do trecho
+            if (i < n - 1 && Math.abs(x - px) < 6 && Math.abs(y - py) < 6) continue
             if ((px >= 0 || x >= 0) && (px <= W || x <= W) && (py >= 0 || y >= 0) && (py <= H || y <= H)) {
               c.drawLine({ x1: px, y1: py, x2: x, y2: y, color })
             }
@@ -303,10 +309,11 @@ Page(
 
       // carta WAC
       let chart = false // há carta desenhada: rótulos ganham fundo escuro para continuar legíveis
-      if (st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX) {
-        const tiles = getTiles()
+      const tBase = Date.now()
+      if (wacOn) {
+        const tiles = have
         const missing = []
-        visibleTiles(ctr.la, ctr.lo, z, W, H).forEach((t) => {
+        vis.forEach((t) => {
           const k = tileKey(t.z, t.x, t.y)
           if (tiles[k] === 1) {
             c.drawImage({ x: t.sx, y: t.sy, w: TILE, h: TILE, alpha: 255, image: 'data://download/' + tileFile(t.z, t.x, t.y) })
@@ -318,6 +325,7 @@ Page(
         if (missing.length && !this.dl) this.requestTiles(missing)
       }
 
+      const tTiles = Date.now()
       // rótulos: não desenha um por cima do outro
       const boxes = []
       const text = (x, y, str, size, color) => {
@@ -434,6 +442,8 @@ Page(
       if (!this.gpsOk && !this.dl) c.drawText({ x: Math.round(W / 2 - 44), y: 76, text: 'SEM GPS', text_size: 20, color: C.red })
       this.drawnAt = Date.now()
       this.cost = this.drawnAt - t0 // quanto custou, para espaçar os próximos
+      // tempos do desenho, em ms: fundo / cartas / resto (diagnóstico de lentidão)
+      c.drawText({ x: Math.round(W / 2 - 70), y: H - 30, text: (tBase - t0) + ' / ' + (tTiles - tBase) + ' / ' + (this.drawnAt - tTiles) + ' ms', text_size: 16, color: 0x9aa0a6 })
     },
   })
 )
