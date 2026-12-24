@@ -14,7 +14,7 @@ Inspirado nas telas de HSI e mapa dos relógios de aviação.
 
 ## Estado atual
 
-Versão 0.13.1. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
+Versão 0.14.0. O pacote compila com a ferramenta oficial (`zeus build`), a lógica de navegação
 tem testes automatizados e o layout foi conferido numa prévia em navegador. **Ainda não foi
 executado em um T-Rex 3 Pro nem no simulador da Zepp.** Os pontos que dependem de validação
 no relógio estão listados em [O que falta validar no relógio](#o-que-falta-validar-no-relógio).
@@ -64,6 +64,14 @@ até 40 pontos (aeródromos, helipontos, VORs e fixos).
   (acha a perna mais próxima da posição atual e segue para o fim dela). Abrir
   substitui a rota em uso e volta ao HSI; o plano guardado não é alterado.
 - **Apagar**: dois toques, para não apagar sem querer.
+
+## Orientação do mapa
+
+O mapa mostra a **proa para cima**: gira em torno da aeronave, que fica um pouco abaixo
+do centro para sobrar mais mapa à frente. Em voo vale o rumo no solo (GPS); parado, a
+bússola. Um "N" vermelho na borda indica o norte. **Rota → Mapa: PROA P/ CIMA / NORTE
+P/ CIMA** troca o modo. As cartas WAC são imagens e não giram: só aparecem com o norte
+para cima.
 
 ## Aerovias de baixa (carta vetorial)
 

@@ -126,6 +126,11 @@ Page(
       saveState()
       this.render()
     })
+    item('Mapa: ' + (st.north ? 'NORTE P/ CIMA' : 'PROA P/ CIMA'), () => {
+      st.north = !st.north
+      saveState()
+      this.render()
+    })
     item('Aerovias: ' + (st.awy ? 'MOSTRAR' : 'OCULTAR'), () => {
       st.awy = !st.awy
       saveState()

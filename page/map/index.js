@@ -8,8 +8,10 @@ import { createWidget, event, prop, widget } from '@zos/ui'
 
 import { L_STATE } from '../../lib/basemap.js'
 import { F_FIX, F_HELI, F_PUBLIC, F_VOR } from '../../lib/db.js'
+import { angDiff, norm360 } from '../../lib/geo.js'
 import { hasFix, pushFix, solve } from '../../lib/nav.js'
 import {
+  declAt,
   getAirways,
   getBasemap,
   getDb,
@@ -136,7 +138,11 @@ Page(
     dragStart(e) {
       const z = getState().zoom
       const c = this.center()
-      this.drag = { x: e.x, y: e.y, px: lonToPx(c.lo, z), py: latToPx(c.la, z), z, t: 0, moved: false, seen: Date.now() }
+      const v = this.view
+      // o arrasto parte do centro da tela, com o giro do mapa congelado
+      const start = v ? { lo: pxToLon(v.cxw + (this.W / 2 - v.pvx) * v.cs - (this.H / 2 - v.pvy) * v.sn, z), la: pxToLat(v.cyw + (this.W / 2 - v.pvx) * v.sn + (this.H / 2 - v.pvy) * v.cs, z) } : c
+      const rot = v && v.z === z ? v.rot : 0
+      this.drag = { x: e.x, y: e.y, px: lonToPx(start.lo, z), py: latToPx(start.la, z), z, t: 0, moved: false, seen: Date.now(), rot, cs: Math.cos((rot * Math.PI) / 180), sn: Math.sin((rot * Math.PI) / 180) }
     },
 
     dragMove(e) {
@@ -147,9 +153,11 @@ Page(
       const dy = e.y - d.y
       if (!d.moved && Math.abs(dx) < 8 && Math.abs(dy) < 8) return // toque, não arrasto
       d.moved = true
-      const la = Math.max(-40, Math.min(12, pxToLat(d.py - dy, d.z)))
-      const lo = Math.max(-80, Math.min(-25, pxToLon(d.px - dx, d.z)))
+      // deslocamento do dedo na tela -> deslocamento no mapa (desfaz o giro)
+      const la = Math.max(-40, Math.min(12, pxToLat(d.py - (dx * d.sn + dy * d.cs), d.z)))
+      const lo = Math.max(-80, Math.min(-25, pxToLon(d.px - (dx * d.cs - dy * d.sn), d.z)))
       this.pan = { la, lo }
+      this.panRot = d.rot
       // Redesenhar o mapa é caro (com cartas WAC leva segundos), então durante o
       // arrasto só deslocamos o desenho pronto; o mapa novo é feito ao soltar o dedo.
       const now = Date.now()
@@ -267,6 +275,28 @@ Page(
       else if (!this.drag) this.placePlane()
     },
 
+    /** Direção que fica para cima no mapa, em graus verdadeiros: rumo no solo; parado, a bússola. */
+    upDir() {
+      const tr = getTracker()
+      if (tr.trk != null && tr.gs >= 8) return tr.trk
+      const mag = this.sensors.compass()
+      if (mag != null) return norm360(mag + (tr.la != null ? declAt(tr.la, tr.lo) : 0))
+      return this.view ? this.view.rot : 0
+    },
+
+    viewKey() {
+      const st = getState()
+      return st.act + ':' + st.route.length + ':' + (st.wac ? 1 : 0) + (st.awy ? 1 : 0) + (st.heli ? 1 : 0) + (st.fix ? 1 : 0) + (st.north ? 1 : 0)
+    },
+
+    /** Posição na tela de um ponto, na vista do último desenho. */
+    onScreen(lo, la) {
+      const v = this.view
+      const dx = lonToPx(lo, v.z) - v.cxw
+      const dy = latToPx(la, v.z) - v.cyw
+      return { x: v.pvx + dx * v.cs + dy * v.sn, y: v.pvy - dx * v.sn + dy * v.cs }
+    },
+
     /** Põe a imagem da aeronave no lugar dela sobre o mapa já desenhado. */
     placePlane() {
       const tr = getTracker()
@@ -274,12 +304,15 @@ Page(
       const S = this.planeSize
       let show = false
       if (v && tr.la != null) {
-        const x = Math.round(lonToPx(tr.lo, v.z) - v.ox + (this.offX || 0))
-        const y = Math.round(latToPx(tr.la, v.z) - v.oy + (this.offY || 0))
+        const q = this.onScreen(tr.lo, tr.la)
+        const x = Math.round(q.x + (this.offX || 0))
+        const y = Math.round(q.y + (this.offY || 0))
         if (x > -S && x < this.W + S && y > -S && y < this.H + S) {
           show = true
+          const dir = tr.trk != null && tr.gs >= 8 ? tr.trk : this.upDir()
           this.plane.setProperty(prop.MORE, {
-            x: x - S / 2, y: y - S / 2, w: S, h: S, pos_x: 0, pos_y: 0, center_x: S / 2, center_y: S / 2, angle: Math.round(tr.trk || 0), src: 'plane_map.png',
+            x: x - S / 2, y: y - S / 2, w: S, h: S, pos_x: 0, pos_y: 0, center_x: S / 2, center_y: S / 2,
+            angle: Math.round(norm360(dir - v.rot)), src: 'plane_map.png',
           })
         }
       }
@@ -287,17 +320,16 @@ Page(
       setText(this.noGps, this.gpsOk || this.dl ? '' : 'SEM GPS')
     },
 
-    /** O mapa desenhado ainda serve? Não, se a aeronave se afastou do centro ou a rota/opções mudaram. */
+    /** O mapa desenhado ainda serve? Não, se a aeronave saiu do lugar, a proa virou ou a rota/opções mudaram. */
     stale() {
       const v = this.view
-      const st = getState()
       const tr = getTracker()
       if (!v) return true
-      if (v.key !== st.act + ':' + st.route.length + ':' + (st.wac ? 1 : 0) + (st.awy ? 1 : 0) + (st.heli ? 1 : 0) + (st.fix ? 1 : 0)) return true
+      if (v.key !== this.viewKey()) return true
       if (this.pan || tr.la == null) return false
-      const dx = lonToPx(tr.lo, v.z) - v.ox - this.W / 2
-      const dy = latToPx(tr.la, v.z) - v.oy - this.H / 2
-      return Math.abs(dx) > 36 || Math.abs(dy) > 36
+      if (!getState().north && Math.abs(angDiff(this.upDir(), v.rot)) > 8) return true
+      const q = this.onScreen(tr.lo, tr.la)
+      return Math.abs(q.x - v.pvx) > 36 || Math.abs(q.y - v.pvy) > 36
     },
 
     center() {
@@ -318,21 +350,42 @@ Page(
       const tr = getTracker()
       const z = st.zoom
       const ctr = this.center()
-      const ox = lonToPx(ctr.lo, z) - W / 2
-      const oy = latToPx(ctr.la, z) - H / 2
-      const sx = (lo) => Math.round(lonToPx(lo, z) - ox)
-      const sy = (la) => Math.round(latToPx(la, z) - oy)
+      // Proa para cima: o mapa gira em torno da aeronave, que fica um pouco abaixo do
+      // centro para sobrar mais mapa à frente. Com o mapa arrastado, o giro fica congelado.
+      const north = !!st.north
+      const rot = north ? 0 : this.pan ? this.panRot || 0 : this.upDir()
+      const rr = (rot * Math.PI) / 180
+      const cs = Math.cos(rr)
+      const sn = Math.sin(rr)
+      const pvx = W / 2
+      const pvy = !north && !this.pan && tr.la != null ? Math.round(H * 0.62) : H / 2
+      const cxw = lonToPx(ctr.lo, z)
+      const cyw = latToPx(ctr.la, z)
+      this.view = { cxw, cyw, z, rot, cs, sn, pvx, pvy, key: this.viewKey() }
+      // sx(lon, lat) devolve o x na tela e guarda o y, lido em seguida por sy()
+      let lastY = 0
+      const sx = (lo, la) => {
+        const dx = lonToPx(lo, z) - cxw
+        const dy = latToPx(la, z) - cyw
+        lastY = Math.round(pvy - dx * sn + dy * cs)
+        return Math.round(pvx + dx * cs + dy * sn)
+      }
+      const sy = () => lastY
+      // área do mundo que pode aparecer: um quadrado que contém a tela em qualquer giro
+      const reach = Math.sqrt(pvx * pvx + Math.max(pvy, H - pvy) * Math.max(pvy, H - pvy)) + 8
+      const ox = cxw - reach
+      const oy = cyw - reach
 
       c.clear({ x: 0, y: 0, w: W, h: H })
       c.drawRect({ x1: 0, y1: 0, x2: W, y2: H, color: 0x0a1622 })
 
       // mapa de fundo embutido: litoral, fronteiras, estados e rios
-      const laMin = pxToLat(oy + H, z)
+      const laMin = pxToLat(oy + 2 * reach, z)
       const laMax = pxToLat(oy, z)
       const loMin = pxToLon(ox, z)
-      const loMax = pxToLon(ox + W, z)
+      const loMax = pxToLon(ox + 2 * reach, z)
       // cartas WAC visíveis: se cobrem a tela inteira, o fundo vetorial é dispensado
-      const wacOn = st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX
+      const wacOn = north && st.wac && z >= WAC_Z_MIN && z <= WAC_Z_MAX // carta é imagem: não gira
       const vis = wacOn ? visibleTiles(ctr.la, ctr.lo, z, W, H) : []
       const have = getTiles()
       let covered = vis.length > 0
@@ -345,11 +398,11 @@ Page(
           const color = colors[type]
           if (type !== last) c.setPaint({ color, line_width: type === L_STATE ? 1 : 2 })
           last = type
-          let px = sx(lon(0))
-          let py = sy(lat(0))
+          let px = sx(lon(0), lat(0))
+          let py = sy()
           for (let i = 1; i < n; i++) {
-            const x = sx(lon(i))
-            const y = sy(lat(i))
+            const x = sx(lon(i), lat(i))
+            const y = sy()
             // pula pontos a menos de 6 px do anterior, menos o último do trecho
             if (i < n - 1 && Math.abs(x - px) < 6 && Math.abs(y - py) < 6) continue
             if ((px >= 0 || x >= 0) && (px <= W || x <= W) && (py >= 0 || y >= 0) && (py <= H || y <= H)) {
@@ -399,10 +452,10 @@ Page(
         c.setPaint({ color: AWY_COLOR, line_width: 2 })
         const names = []
         awy.segments(laMin, laMax, loMin, loMax, (s) => {
-          const x1 = sx(s.lo1)
-          const y1 = sy(s.la1)
-          const x2 = sx(s.lo2)
-          const y2 = sy(s.la2)
+          const x1 = sx(s.lo1, s.la1)
+          const y1 = sy()
+          const x2 = sx(s.lo2, s.la2)
+          const y2 = sy()
           c.drawLine({ x1, y1, x2, y2, color: s.conv ? AWY_COLOR_CONV : AWY_COLOR })
           const mx = (x1 + x2) >> 1
           const my = (y1 + y2) >> 1
@@ -419,18 +472,26 @@ Page(
       if (r.length) {
         c.setPaint({ color: C.white, line_width: 3 })
         for (let i = st.act; i < r.length - 1; i++) {
-          c.drawLine({ x1: sx(r[i].lo), y1: sy(r[i].la), x2: sx(r[i + 1].lo), y2: sy(r[i + 1].la), color: C.white })
+          {
+            const x1 = sx(r[i].lo, r[i].la)
+            const y1 = sy()
+            const x2 = sx(r[i + 1].lo, r[i + 1].la)
+            c.drawLine({ x1, y1, x2, y2: sy(), color: C.white })
+          }
         }
         const a = r[st.act]
         const f = st.from || (tr.la != null ? { la: tr.la, lo: tr.lo } : null)
         if (f) {
           c.setPaint({ color: C.magenta, line_width: 5 })
-          c.drawLine({ x1: sx(f.lo), y1: sy(f.la), x2: sx(a.lo), y2: sy(a.la), color: C.magenta })
+          const x1 = sx(f.lo, f.la)
+          const y1 = sy()
+          const x2 = sx(a.lo, a.la)
+          c.drawLine({ x1, y1, x2, y2: sy(), color: C.magenta })
         }
         for (let i = st.act; i < r.length; i++) {
           inRoute[r[i].id] = 1
-          const x = sx(r[i].lo)
-          const y = sy(r[i].la)
+          const x = sx(r[i].lo, r[i].la)
+          const y = sy()
           c.drawCircle({ center_x: x, center_y: y, radius: 8, color: C.magenta })
           text(x + 11, y - 13, r[i].id, 22, C.magenta)
         }
@@ -446,8 +507,8 @@ Page(
       for (let i = 0; i < list.length; i++) {
         const a = list[i]
         if (inRoute[a.id]) continue
-        const x = sx(a.lo)
-        const y = sy(a.la)
+        const x = sx(a.lo, a.la)
+        const y = sy()
         if (a.fl & F_VOR) {
           // VOR: anel verde com ponto no centro
           c.drawCircle({ center_x: x, center_y: y, radius: 10, color: 0x000000 })
@@ -481,11 +542,21 @@ Page(
         const towns = base.places(laMin, laMax, loMin, loMax, z <= 6 ? 0 : z <= 8 ? 1 : 2)
         for (let i = 0; i < towns.length && i < 12; i++) {
           const t = towns[i]
-          text(sx(t.lo) - Math.round(t.name.length * 4.5), sy(t.la) + 6, t.name, 15, 0x7f8c9b)
+          {
+            const tx = sx(t.lo, t.la)
+            text(tx - Math.round(t.name.length * 4.5), sy() + 6, t.name, 15, 0x7f8c9b)
+          }
         }
       }
 
-      this.view = { ox, oy, z, key: st.act + ':' + st.route.length + ':' + (st.wac ? 1 : 0) + (st.awy ? 1 : 0) + (st.heli ? 1 : 0) + (st.fix ? 1 : 0) }
+      // seta do norte na borda, quando o mapa está girado
+      if (!north) {
+        const nr = W / 2 - 30
+        const nx = Math.round(W / 2 - nr * sn)
+        const ny = Math.round(H / 2 - nr * cs)
+        c.drawCircle({ center_x: nx, center_y: ny, radius: 15, color: 0x000000 })
+        c.drawText({ x: nx - 7, y: ny - 13, text: 'N', text_size: 20, color: C.red })
+      }
       this.placePlane()
 
       // escala
